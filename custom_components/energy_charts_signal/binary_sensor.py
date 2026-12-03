@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from .api import SIGNAL_GREEN
 from .coordinator import EcsConfigEntry, EcsCoordinator
-from .entity import EcsEntity, end_of_next_24h, green_run_end
+from .entity import EcsEntity, end_of_next_24h, green_run_end, local_iso
 
 PARALLEL_UPDATES = 0
 
@@ -54,7 +54,7 @@ class EcsGreenNowSensor(EcsEntity, BinarySensorEntity):
         if not self.is_on:
             return {"until": None}
         intervals = self.coordinator.data.intervals_from(dt_util.utcnow())
-        return {"until": green_run_end(intervals, 0).isoformat()}
+        return {"until": local_iso(green_run_end(intervals, 0))}
 
 
 class EcsGreenestNowSensor(EcsEntity, BinarySensorEntity):

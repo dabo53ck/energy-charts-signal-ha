@@ -82,8 +82,12 @@ and is removed from diagnostics.
 
 ## Entities
 
-Each entry creates a service device, such as "Energy-Charts Germany". Entity
-IDs follow its name, for example `sensor.energy_charts_germany_renewable_share`.
+Each entry creates a service device named after the country in the language
+of Home Assistant, such as "Energy-Charts Germany". Entity IDs follow that
+name, for example `sensor.energy_charts_germany_renewable_share`. In another
+language, or with an area in your entity ID format, they differ: in German
+the same sensor is `sensor.energy_charts_deutschland_okostromanteil`. Look
+them up on the device page before copying the examples below.
 
 | Entity | Unit | Description |
 |---|---|---|
@@ -107,11 +111,13 @@ Useful attributes:
 | Renewable share | `generated_at`, `substitute` | When Energy-Charts made the forecast; `true` if it filled gaps with values from past years. |
 | Traffic signal | `code` | The raw code of the API: `-1`, `0`, `1` or `2`. |
 | Greenest time … | `share`, `signal`, `end` | Values of that interval. |
-| Greenest time … | `window_end`, `window_complete` | End of the window; `false` if the forecast ends before it, so a greener time may still come. |
+| Greenest time … | `window_end`, `window_complete` | End of the window: midnight, or 24 hours after the start of the current quarter hour. `false` if the forecast ends before it, so a greener time may still come. |
 | Next green phase | `end`, `duration_minutes` | End and length of the phase. |
 | Solar, wind shares | `forecast` | List of `{start, share}`. Not recorded. |
 | Green now | `until` | End of the current green phase. |
 | Greenest now | `share`, `best_share_24h` | Share now and the best share in the next 24 hours. |
+
+Times in attributes are in the time zone of Home Assistant.
 
 ### When the values change
 

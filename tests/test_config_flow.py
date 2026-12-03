@@ -80,6 +80,32 @@ async def test_create_entry_without_postal_code(
 
 
 @pytest.mark.parametrize(
+    ("language", "title"),
+    [
+        ("de", "Energy-Charts Deutschland"),
+        ("en", "Energy-Charts Germany"),
+        # No translation of the integration: the English name.
+        ("fr", "Energy-Charts Germany"),
+    ],
+)
+async def test_title_in_the_language_of_home_assistant(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    language: str,
+    title: str,
+) -> None:
+    """The entry is named with the country in Home Assistant's language."""
+    hass.config.language = language
+    mock_country(aioclient_mock)
+    result = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_COUNTRY: "de"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == title
+
+
+@pytest.mark.parametrize(
     ("mock", "errors"),
     [
         ({"json": signal_answer("uk")}, {CONF_COUNTRY: "no_data"}),
