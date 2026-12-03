@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -48,7 +50,9 @@ async def test_country_of_the_instance_is_suggested(
 
 
 async def test_create_entry_with_postal_code(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
 ) -> None:
     """A country with data becomes an entry; the postal code is an option."""
     mock_country(aioclient_mock)
@@ -66,7 +70,9 @@ async def test_create_entry_with_postal_code(
 
 
 async def test_create_entry_without_postal_code(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
 ) -> None:
     """Without a postal code the options stay empty."""
     mock_country(aioclient_mock, signal=signal_answer("be"))
@@ -90,6 +96,7 @@ async def test_create_entry_without_postal_code(
 )
 async def test_title_in_the_language_of_home_assistant(
     hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
     aioclient_mock: AiohttpClientMocker,
     language: str,
     title: str,
@@ -105,10 +112,19 @@ async def test_title_in_the_language_of_home_assistant(
     assert result["title"] == title
 
 
+def _ended_before_now() -> dict[str, Any]:
+    """An answer like Slovenia's: values up to an hour ago, none for now."""
+    data = signal_answer()
+    # 12:00 local, the interval running at NOW, is interval 48.
+    data["data"] = data["data"][:48]
+    return data
+
+
 @pytest.mark.parametrize(
     ("mock", "errors"),
     [
         ({"json": signal_answer("uk")}, {CONF_COUNTRY: "no_data"}),
+        ({"json": _ended_before_now()}, {CONF_COUNTRY: "no_data"}),
         ({"status": 500}, {"base": "cannot_connect"}),
         ({"status": 429}, {"base": "cannot_connect"}),
         ({"json": {"unexpected": True}}, {"base": "unknown"}),
@@ -116,11 +132,14 @@ async def test_title_in_the_language_of_home_assistant(
 )
 async def test_errors_then_recover(
     hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
     aioclient_mock: AiohttpClientMocker,
+    caplog: pytest.LogCaptureFixture,
     mock: dict[str, Any],
     errors: dict[str, str],
 ) -> None:
     """Problems show on the form; a second try can succeed."""
+    caplog.set_level(logging.DEBUG)
     aioclient_mock.get(SIGNAL_URL, **mock)
     result = await _start(hass)
     result = await hass.config_entries.flow.async_configure(
@@ -129,6 +148,8 @@ async def test_errors_then_recover(
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == errors
     assert _suggested(result, CONF_COUNTRY) == "uk"
+    refused = "uk: Setup refused, the API has no data for the current time"
+    assert (refused in caplog.text) == (errors == {CONF_COUNTRY: "no_data"})
 
     mock_country(aioclient_mock)
     result = await hass.config_entries.flow.async_configure(

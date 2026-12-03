@@ -11,6 +11,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.energy_charts_signal.api import (
@@ -290,15 +291,16 @@ async def test_sources_failure_keeps_the_signal(
     aioclient_mock: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
 ) -> None:
-    """Without solar and wind shares only their sensors are unavailable."""
+    """Without solar and wind shares only their sensors are missing."""
     mock_country(aioclient_mock, sources_status=500)
     await setup_entry(hass, mock_config_entry)
     assert mock_config_entry.state is ConfigEntryState.LOADED
     assert hass.states.get(entity_id(hass, "sensor", "share")).state != (
         STATE_UNAVAILABLE
     )
-    assert hass.states.get(entity_id(hass, "sensor", "solar_share")).state == (
-        STATE_UNAVAILABLE
+    assert (
+        er.async_get(hass).async_get_entity_id("sensor", DOMAIN, "de_solar_share")
+        is None
     )
     assert mock_config_entry.runtime_data.coordinator.data.sources_failed
 
