@@ -19,8 +19,18 @@ def end_of_today(now: datetime) -> datetime:
 
 
 def end_of_next_24h(now: datetime) -> datetime:
-    """24 hours from now."""
-    return now + timedelta(hours=24)
+    """24 hours after the start of the current quarter hour.
+
+    Counted from the quarter hour, not from the second: the end then stays
+    the same between two changes of the values, and reads as a clock time.
+    """
+    start = now.replace(minute=now.minute - now.minute % 15, second=0, microsecond=0)
+    return dt_util.as_local(start + timedelta(hours=24))
+
+
+def local_iso(value: datetime) -> str:
+    """A time for an attribute: ISO 8601 in Home Assistant's time zone."""
+    return dt_util.as_local(value).isoformat()
 
 
 def green_run_end(intervals: tuple[Interval, ...], first: int) -> datetime:

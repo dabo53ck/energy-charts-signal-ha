@@ -8,6 +8,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from custom_components.energy_charts_signal.api import parse_signal, parse_sources
 from custom_components.energy_charts_signal.const import DOMAIN
@@ -37,6 +38,7 @@ def _attrs(hass: HomeAssistant, key: str, country: str = "de") -> dict[str, obje
 async def test_share_and_signal(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
+    berlin_time: None,
     mock_api: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
 ) -> None:
@@ -55,7 +57,7 @@ async def test_share_and_signal(
     # From 12:00 local (the current quarter hour) to 23:45.
     assert len(forecast) == 48
     assert forecast[0] == {
-        "start": "2026-12-03T11:00:00+00:00",
+        "start": "2026-12-03T12:00:00+01:00",
         "share": now["share"],
         "signal": 0,
     }
@@ -69,6 +71,36 @@ async def test_share_and_signal(
         "red",
         "grid_congestion",
     ]
+
+
+async def test_attribute_times_use_the_time_zone_of_home_assistant(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Times in attributes are local (tests default to US/Pacific)."""
+    await setup_entry(hass, mock_config_entry)
+    times = [
+        _attrs(hass, "share")["forecast"][0]["start"],  # type: ignore[index]
+        _attrs(hass, "share")["generated_at"],
+        _attrs(hass, "solar_share")["forecast"][0]["start"],  # type: ignore[index]
+        _attrs(hass, "greenest_24h")["end"],
+        _attrs(hass, "greenest_24h")["window_end"],
+        _attrs(hass, "greenest_today")["window_end"],
+        _attrs(hass, "forecast_end")["generated_at"],
+    ]
+    assert all(str(value).endswith("-08:00") for value in times), times
+    # The same moments as before, only written in local time.
+    assert datetime.fromisoformat(str(times[0])) == datetime(
+        2026, 12, 3, 11, 0, tzinfo=UTC
+    )
+    assert datetime.fromisoformat(str(times[1])) == datetime.fromisoformat(
+        signal_answer()["generated_at"]
+    )
+    assert datetime.fromisoformat(str(times[4])) == datetime(
+        2026, 12, 4, 11, 0, tzinfo=UTC
+    )
 
 
 async def test_signal_states(
@@ -111,15 +143,13 @@ async def test_greenest_times(
         attrs = _attrs(hass, key)
         assert attrs["share"] == best.share
         assert attrs["signal"] == best.signal
-        assert attrs["end"] == best.end.isoformat()
+        assert attrs["end"] == dt_util.as_local(best.end).isoformat()
     # The German forecast ends at midnight: today is complete, 24 h not.
     assert _attrs(hass, "greenest_today")["window_complete"] is True
     assert _attrs(hass, "greenest_today")["window_end"] == "2026-12-04T00:00:00+01:00"
     assert _attrs(hass, "greenest_24h")["window_complete"] is False
-    assert (
-        _attrs(hass, "greenest_24h")["window_end"]
-        == (NOW + timedelta(hours=24)).isoformat()
-    )
+    # 12:05 local: the window runs from the quarter hour, without seconds.
+    assert _attrs(hass, "greenest_24h")["window_end"] == "2026-12-04T12:00:00+01:00"
 
 
 async def test_greenest_time_unknown_at_the_end(
@@ -139,24 +169,27 @@ async def test_greenest_time_unknown_at_the_end(
 async def test_next_green_phase(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
+    berlin_time: None,
     aioclient_mock: AiohttpClientMocker,
 ) -> None:
     """Greece is green now: the next phase is the one after the current."""
     mock_country(aioclient_mock, signal=signal_answer("gr"), sources_status=500)
     await setup_entry(hass, make_entry("gr", "Energy-Charts Greece"))
     # 13:05 in Greece: the green run ends at 17:00, the next one runs
-    # from 00:00 to 07:00 local time.
+    # from 00:00 to 07:00 Greek time. The attributes use the time zone of
+    # Home Assistant (here Berlin), not the one of the country.
     assert datetime.fromisoformat(_state(hass, "next_green", "gr")) == datetime(
         2026, 12, 3, 22, 0, tzinfo=UTC
     )
     attrs = _attrs(hass, "next_green", "gr")
-    assert attrs["end"] == "2026-12-04T05:00:00+00:00"
+    assert attrs["end"] == "2026-12-04T06:00:00+01:00"
     assert attrs["duration_minutes"] == 420
 
 
 async def test_next_green_phase_split_by_a_gap(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
+    berlin_time: None,
     aioclient_mock: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
 ) -> None:
@@ -168,7 +201,7 @@ async def test_next_green_phase_split_by_a_gap(
     mock_country(aioclient_mock, signal=data)
     await setup_entry(hass, mock_config_entry)
     assert _state(hass, "next_green") == "2026-12-03T11:30:00+00:00"
-    assert _attrs(hass, "next_green")["end"] == "2026-12-03T12:00:00+00:00"
+    assert _attrs(hass, "next_green")["end"] == "2026-12-03T13:00:00+01:00"
     assert _attrs(hass, "next_green")["duration_minutes"] == 30
 
     mock_country(aioclient_mock)
@@ -182,6 +215,7 @@ async def test_next_green_phase_split_by_a_gap(
 async def test_forecast_end(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
+    berlin_time: None,
     mock_api: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
 ) -> None:
@@ -227,7 +261,10 @@ async def test_source_shares(
     assert float(_state(hass, "wind_offshore_share")) == now.wind_offshore
     forecast = _attrs(hass, "solar_share")["forecast"]
     assert isinstance(forecast, list)
-    assert forecast[0] == {"start": now.start.isoformat(), "share": now.solar}
+    assert forecast[0] == {
+        "start": dt_util.as_local(now.start).isoformat(),
+        "share": now.solar,
+    }
     # After sunset the padded tail shows 0 %.
     assert forecast[-1]["share"] == 0.0
 

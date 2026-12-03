@@ -29,7 +29,13 @@ from .api import (
 )
 from .const import DOMAIN
 from .coordinator import EcsConfigEntry, EcsCoordinator
-from .entity import EcsEntity, end_of_next_24h, end_of_today, green_run_end
+from .entity import (
+    EcsEntity,
+    end_of_next_24h,
+    end_of_today,
+    green_run_end,
+    local_iso,
+)
 
 PARALLEL_UPDATES = 0
 
@@ -149,7 +155,7 @@ class EcsShareSensor(EcsEntity, SensorEntity):
         return {
             "forecast": [
                 {
-                    "start": item.start.isoformat(),
+                    "start": local_iso(item.start),
                     "share": item.share,
                     "signal": item.signal,
                 }
@@ -157,7 +163,7 @@ class EcsShareSensor(EcsEntity, SensorEntity):
             ],
             "generated_at": None
             if data.generated_at is None
-            else data.generated_at.isoformat(),
+            else local_iso(data.generated_at),
             "substitute": data.substitute,
         }
 
@@ -231,8 +237,8 @@ class EcsGreenestSensor(EcsEntity, SensorEntity):
         return {
             "share": None if best is None else best.share,
             "signal": None if best is None else best.signal,
-            "end": None if best is None else best.end.isoformat(),
-            "window_end": window_end.isoformat(),
+            "end": None if best is None else local_iso(best.end),
+            "window_end": local_iso(window_end),
             "window_complete": forecast_end is not None and forecast_end >= window_end,
         }
 
@@ -280,7 +286,7 @@ class EcsNextGreenSensor(EcsEntity, SensorEntity):
             return {"end": None, "duration_minutes": None}
         start, end = phase[0].start, phase[1]
         return {
-            "end": end.isoformat(),
+            "end": local_iso(end),
             "duration_minutes": round((end - start).total_seconds() / 60),
         }
 
@@ -304,7 +310,7 @@ class EcsForecastEndSensor(EcsEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """When Energy-Charts made the forecast."""
         generated = self.coordinator.data.generated_at
-        return {"generated_at": None if generated is None else generated.isoformat()}
+        return {"generated_at": None if generated is None else local_iso(generated)}
 
 
 class EcsSourceSensor(EcsEntity, SensorEntity):
@@ -343,7 +349,7 @@ class EcsSourceSensor(EcsEntity, SensorEntity):
         value_fn = self.entity_description.value_fn
         return {
             "forecast": [
-                {"start": item.start.isoformat(), "share": value_fn(item)}
+                {"start": local_iso(item.start), "share": value_fn(item)}
                 for item in self.coordinator.data.sources_from(dt_util.utcnow())
             ]
         }

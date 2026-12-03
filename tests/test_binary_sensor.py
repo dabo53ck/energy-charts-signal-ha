@@ -36,13 +36,14 @@ def _attrs(hass: HomeAssistant, key: str, country: str = "de") -> dict[str, obje
 async def test_green_now_with_until(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
+    berlin_time: None,
     aioclient_mock: AiohttpClientMocker,
 ) -> None:
     """On while green; ``until`` is the end of the green run."""
     mock_country(aioclient_mock, signal=signal_answer("gr"), sources_status=500)
     await setup_entry(hass, make_entry("gr", "Energy-Charts Greece"))
     assert _state(hass, "green_now", "gr") == STATE_ON
-    assert _attrs(hass, "green_now", "gr")["until"] == "2026-12-03T15:00:00+00:00"
+    assert _attrs(hass, "green_now", "gr")["until"] == "2026-12-03T16:00:00+01:00"
 
 
 async def test_green_now_off_and_unknown(

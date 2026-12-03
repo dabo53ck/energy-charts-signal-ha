@@ -12,6 +12,7 @@ from homeassistant.config_entries import (
     OptionsFlowWithReload,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import translation
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     SelectSelector,
@@ -81,6 +82,15 @@ async def _async_test(
     return {}
 
 
+async def _async_country_name(hass: HomeAssistant, country: str) -> str:
+    """Name of the country in Home Assistant's language, else in English."""
+    names = await translation.async_get_translations(
+        hass, hass.config.language, "selector", [DOMAIN]
+    )
+    key = f"component.{DOMAIN}.selector.country.options.{country}"
+    return names.get(key, COUNTRIES[country])
+
+
 class EcsConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up Energy-Charts Signal for one country."""
 
@@ -108,8 +118,9 @@ class EcsConfigFlow(ConfigFlow, domain=DOMAIN):
             else:
                 errors = await _async_test(self.hass, country, postal_code)
             if not errors:
+                name = await _async_country_name(self.hass, country)
                 return self.async_create_entry(
-                    title=f"Energy-Charts {COUNTRIES[country]}",
+                    title=f"Energy-Charts {name}",
                     data={CONF_COUNTRY: country},
                     options={CONF_POSTAL_CODE: postal_code} if postal_code else {},
                 )
