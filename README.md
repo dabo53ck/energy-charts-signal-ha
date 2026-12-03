@@ -35,7 +35,7 @@ electricity is greenest.
 - **Solar and wind shares** (onshore and offshore), each where Energy-Charts
   has it for the country.
 - **Binary sensors** for automations: *Green now* and *Greenest now*.
-- **No account or token needed.** One entry per country; 27 countries had
+- **No account or token needed.** One entry per country. 27 countries had
   current data at the last check.
 - Keeps the last forecast across restarts and short outages of the API.
 
@@ -73,21 +73,21 @@ from the sidebar: select **Download**, then restart Home Assistant.
 2. Pick the country. The form suggests the country of your Home Assistant.
 3. Optional: enter your postal code (see below).
 
-Each country can be added once. Add more entries for more countries. A
-country that the API currently sends no data for is refused with a message.
+Add one entry per country. Setup refuses a country the API has no current
+data for, with a message.
 
 **Postal code:** Energy-Charts reserves it for a future local-grid signal and
-ignores it today. If you enter one, it is sent with every request, so the
-values become local by themselves once Energy-Charts uses it. Change or
-remove it under **Configure** on the entry. It is never written to the log
-and is removed from diagnostics.
+ignores it today. If you enter one, the integration sends it with every
+request, so the values become local by themselves once Energy-Charts uses
+it. Change or remove it under **Configure** on the entry. The integration
+never writes it to the log and removes it from diagnostics.
 
 ## Entities
 
 Energy-Charts publishes one value per quarter hour, for some countries per
-hour. This README calls such a step an *interval*. The *renewable share* is
-the part of a country's electricity consumption (the load) that renewables
-cover in that interval.
+hour. Each such step is an *interval*. The *renewable share* is the part of
+a country's electricity consumption (the load) that renewables cover in
+that interval.
 
 Each entry creates a service device named after the country in the language
 of Home Assistant, such as "Energy-Charts Germany". Entity IDs follow that
@@ -111,11 +111,11 @@ them up on the device page before copying the examples below.
 | Forecast until | timestamp | Diagnostic: end of the forecast. |
 
 Home Assistant shows the timestamp sensors as a time or as "in 3 hours". A
-sensor is *unknown* when it has nothing to show: *Next green phase* while the
-forecast has no green phase, the *Greenest time* sensors and *Greenest now*
-in the last interval of the forecast.
+sensor is *unknown* when it has nothing to show. That is *Next green phase*
+while the forecast has no green phase, and the *Greenest time* sensors and
+*Greenest now* in the last interval of the forecast.
 
-Useful attributes:
+Attributes:
 
 | Entity | Attribute | Content |
 |---|---|---|
@@ -138,9 +138,9 @@ The integration fetches the signal every 15 minutes and the solar and wind
 shares with it. The entities move on to the next interval on the quarter hour
 without a new fetch. Countries with hourly data change on the hour.
 
-The forecast usually runs to midnight; some countries send the next day as
-well, and the next day often arrives in the evening. Until then, *Greenest
-time next 24 h* only covers the rest of today (`window_complete: false`).
+The forecast usually runs to midnight. Some countries send the next day as
+well, often only in the evening. Until then, *Greenest time next 24 h* only
+covers the rest of today (`window_complete: false`).
 
 ### What the traffic signal means
 
@@ -162,7 +162,8 @@ Devices & services → Helpers → Create helper → Threshold**) on the
 
 ### Green now or Greenest now?
 
-The two binary sensors answer different questions.
+*Green now* follows the traffic signal. *Greenest now* compares the current
+share with the forecast.
 
 | | Green now | Greenest now |
 |---|---|---|
@@ -170,34 +171,34 @@ The two binary sensors answer different questions.
 | Compares with | what is usual for the country (set by Energy-Charts) | the forecast for the next 24 hours |
 | Question | Is electricity unusually green right now? | Would waiting get me greener electricity? |
 
-They often differ. On a day with a red signal throughout, *Green now* stays
-off, and *Greenest now* still turns on for the best interval of that day. On
-a green day, *Green now* is on for hours while *Greenest now* waits for the
-peak.
+The two often differ. On a day with a red signal throughout, *Green now*
+stays off, and *Greenest now* still turns on for the best interval of that
+day. On a green day, *Green now* is on for hours while *Greenest now* waits
+for the peak.
 
 Use *Green now* for things that can run whenever electricity is green, such
 as heating water. Use *Greenest now* for something that has to run today
 anyway, so it runs at the best time still ahead.
 
-*Greenest now* only knows the forecast. While the forecast ends at midnight,
-it compares with the rest of today. Several intervals can share the highest
-value; it is then on in each of them.
+As long as the forecast ends at midnight, *Greenest now* compares only with
+the rest of today. When several intervals share the highest value, it is on
+in each of them.
 
 ### Solar and wind
 
-The solar and wind shares are parts of the renewable share; the rest comes
+The solar and wind shares are parts of the renewable share. The rest comes
 from other renewables such as hydro and biomass. A sensor exists only where
 Energy-Charts has the data for the country (see the table above, checked on
 3 December 2026), and it appears with its first data.
 
 The integration fetches these shares separately from the signal. If that
 fetch fails, the shares keep their last values while those cover the current
-interval; the other entities do not depend on it.
+interval. The other entities do not depend on it.
 
-Energy-Charts ends the solar data after sunset; the integration shows 0 %
-for the rest of the day. Wind data can end early as well: Portugal's offshore
-wind covers only the first hours of the day, and the sensor is unavailable
-after that.
+Energy-Charts ends the solar data after sunset, and the integration shows
+0 % for the rest of the day. Wind data can end early as well: Portugal's
+offshore wind covers only the first hours of the day, and the sensor is
+unavailable after that.
 
 ### Countries
 
@@ -211,13 +212,13 @@ any time.
 | Only past hours | Slovenia (the values arrive about an hour late, none for the current hour) |
 | No data yet | Bosnia and Herzegovina, Cyprus, Georgia, Ireland, Kosovo, Moldova, Serbia, Ukraine, United Kingdom |
 
-The countries of the last two rows are in the list, but setup refuses them
-until Energy-Charts sends data for the current time.
+Slovenia and the countries without data are in the list, but setup refuses
+them until Energy-Charts sends data for the current time.
 
 ## Examples
 
 The entity IDs are those of an English Home Assistant with the entry
-"Energy-Charts Germany"; replace them with yours.
+"Energy-Charts Germany". Replace them with yours.
 
 Start the dishwasher when the signal turns green:
 
@@ -296,9 +297,10 @@ Ideas are welcome as a
 - **"Energy-Charts has no data for this country at the moment":** the API
   sends no data for it, or none for the current time. See the country table
   above; try again later.
-- **Entities unavailable:** the API could not be reached for longer than the
-  stored forecast lasts, or its forecast does not cover the current interval
-  (some countries end early). Check the log for `energy_charts_signal`.
+- **Entities unavailable:** Home Assistant could not reach the API for
+  longer than the stored forecast lasts, or the forecast does not cover the
+  current interval (some countries end early). Check the log for
+  `energy_charts_signal`.
 - **Next green phase is unknown, Green now never turns on:** the forecast
   has no green phase. The signal can stay red or yellow for a whole day or
   longer. *Greenest now* and the *Greenest time* sensors still work.
@@ -311,9 +313,9 @@ Ideas are welcome as a
   the signal are unaffected.
 - **Repair "Energy-Charts will shut down the … endpoint":** Energy-Charts
   marked an endpoint this integration uses as deprecated. It keeps working
-  for at least six months; watch for an update of the integration.
+  for at least six months. Watch for an update of the integration.
 - **Diagnostics:** the integration entry offers **Download diagnostics**.
-  The postal code is removed from the file.
+  The integration removes the postal code from the file.
 - **Debug logging:** enable it on the integration entry, or add
   `custom_components.energy_charts_signal: debug` under `logger:` → `logs:`
   in `configuration.yaml`. The log shows each request with its HTTP status
@@ -323,11 +325,12 @@ Ideas are welcome as a
 
 ## Known limitations
 
-- The values apply to a whole country; the postal code has no effect yet.
+- The values apply to a whole country. The postal code has no effect yet.
 - Forecasts change: the values for the next day can move by more than ten
   percentage points between afternoon and evening.
-- The API limits requests per IP address. Many entries behind one IP are
-  fine at 15 minutes each; the integration waits as long as the API asks.
+- The API limits requests per IP address. Several entries behind one IP are
+  fine at one fetch per 15 minutes each, and the integration waits as long
+  as the API asks.
 
 ## Removal
 
