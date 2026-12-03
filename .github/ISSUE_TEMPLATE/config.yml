@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question / discussion
+    url: https://github.com/dabo53ck/energy-charts-signal-ha/discussions
+    about: For usage questions and general discussion (not bug reports).
+  - name: The Energy-Charts data itself
+    url: https://api.energy-charts.info
+    about: Questions about how the renewable share and the traffic signal are computed belong to Fraunhofer ISE.

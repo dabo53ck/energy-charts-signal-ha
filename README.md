@@ -1,0 +1,224 @@
+# Energy-Charts Signal
+
+[![Release](https://img.shields.io/github/v/release/dabo53ck/energy-charts-signal-ha?label=release)](https://github.com/dabo53ck/energy-charts-signal-ha/releases)
+[![Marketplace (HACS)](https://img.shields.io/badge/Marketplace%20%28HACS%29-Custom-orange.svg)](https://www.home-assistant.io/integrations/marketplace/)
+[![Validate](https://github.com/dabo53ck/energy-charts-signal-ha/actions/workflows/validate.yml/badge.svg)](https://github.com/dabo53ck/energy-charts-signal-ha/actions/workflows/validate.yml)
+[![Tests](https://github.com/dabo53ck/energy-charts-signal-ha/actions/workflows/tests.yml/badge.svg)](https://github.com/dabo53ck/energy-charts-signal-ha/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+Home Assistant integration for the electricity traffic signal of
+[Energy-Charts](https://www.energy-charts.info) by Fraunhofer ISE. For a
+European country, it shows how much of the electricity load comes from
+renewables, now and for the rest of the forecast, with a green, yellow or
+red signal and the solar and wind shares.
+
+> [!NOTE]
+> **Not affiliated** with or endorsed by Fraunhofer ISE or Energy-Charts.
+>
+> This integration was written with [Claude](https://claude.ai) (AI-assisted)
+> and is reviewed and tested by the maintainer on a live Home Assistant instance.
+
+## Features
+
+- **Renewable share and traffic signal** for the current quarter hour or
+  hour, with the forecast as an attribute.
+- **Greenest time** today and in the next 24 hours, and the **next green
+  phase** with its length.
+- **Solar and wind shares** (onshore, offshore where a country has it).
+- **Binary sensors** for automations: *Green now* and *Greenest now*.
+- **No account or token needed.** One entry per country; 28 countries had data at
+  the last check.
+- Keeps the last forecast across restarts and short outages of the API.
+
+## Requirements
+
+- Home Assistant 2026.3.0 or newer.
+- Internet access to `api.energy-charts.info`.
+
+## Installation
+
+### Marketplace (HACS), recommended
+
+[![Open in the Marketplace (HACS)](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=dabo53ck&repository=energy-charts-signal-ha&category=integration)
+
+1. Open the link above, or go to **Settings → Marketplace** and search for **Energy-Charts Signal**.
+2. Select **Install**. If Home Assistant asks for a restart, restart it, then
+   continue with [Setup](#setup).
+
+If the search finds nothing, select **Add from link** in the upper-right
+corner of **Settings → Marketplace** and enter `dabo53ck/energy-charts-signal-ha`.
+
+On Home Assistant before 2026.11, the link opens the older Marketplace (HACS)
+from the sidebar: select **Download**, then restart Home Assistant.
+
+### Manual
+
+1. Copy `custom_components/energy_charts_signal` into `/config/custom_components/`.
+2. Restart Home Assistant.
+
+## Setup
+
+[![Open your Home Assistant instance and start setting up Energy-Charts Signal.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=energy_charts_signal)
+
+1. **Settings → Devices & services → Add integration → Energy-Charts Signal**.
+2. Pick the country. The form suggests the country of your Home Assistant.
+3. Optional: enter your postal code (see below).
+
+Each country can be added once. Add more entries for more countries. A
+country that the API currently sends no data for is refused with a message.
+
+**Postal code:** Energy-Charts reserves it for a future local-grid signal and
+ignores it today. If you enter one, it is sent with every request, so the
+values become local by themselves once Energy-Charts uses it. Change or
+remove it under **Configure** on the entry. It is never written to the log
+and is removed from diagnostics.
+
+## Entities
+
+Each entry creates a service device, such as "Energy-Charts Germany". Entity
+IDs follow its name, for example `sensor.energy_charts_germany_renewable_share`.
+
+| Entity | Unit | Description |
+|---|---|---|
+| Renewable share | % | Share of renewables in the electricity load now. Can exceed 100 % when a country produces more renewable power than it uses. |
+| Traffic signal | | `green`, `yellow`, `red`, or `grid_congestion` (red because of a grid bottleneck). |
+| Greenest time today | timestamp | Start of the interval with the highest share still ahead today. |
+| Greenest time next 24 h | timestamp | The same for the next 24 hours, as far as the forecast reaches. |
+| Next green phase | timestamp | Start of the next green phase that has not begun yet. |
+| Solar share | % | Share of solar power in the load now. |
+| Onshore wind share | % | Share of onshore wind power. |
+| Offshore wind share | % | Share of offshore wind power. Only for countries that have it; appears with the first data. |
+| Green now | on/off | On while the traffic signal is green. |
+| Greenest now | on/off | On when no interval in the next 24 hours has a higher share than now. |
+| Forecast until | timestamp | Diagnostic: end of the forecast. |
+
+Useful attributes:
+
+| Entity | Attribute | Content |
+|---|---|---|
+| Renewable share | `forecast` | List of `{start, share, signal}` from now to the end of the forecast. Not recorded in the history. |
+| Renewable share | `generated_at`, `substitute` | When Energy-Charts made the forecast; `true` if it filled gaps with values from past years. |
+| Traffic signal | `code` | The raw code of the API: `-1`, `0`, `1` or `2`. |
+| Greenest time … | `share`, `signal`, `end` | Values of that interval. |
+| Greenest time … | `window_end`, `window_complete` | End of the window; `false` if the forecast ends before it, so a greener time may still come. |
+| Next green phase | `end`, `duration_minutes` | End and length of the phase. |
+| Solar, wind shares | `forecast` | List of `{start, share}`. Not recorded. |
+| Green now | `until` | End of the current green phase. |
+| Greenest now | `share`, `best_share_24h` | Share now and the best share in the next 24 hours. |
+
+### When the values change
+
+The integration fetches the signal every 15 minutes and the solar and wind
+shares with it. The entities move on to the next interval on the quarter hour
+without a new fetch. Countries with hourly data change on the hour.
+
+The forecast usually runs to midnight; some countries send the next day as
+well, and the next day often arrives in the evening. Until then, *Greenest
+time next 24 h* only covers the rest of today (`window_complete: false`).
+
+### What the traffic signal means
+
+Energy-Charts sets the signal per country and relative to what is usual
+there: green means a high renewable share for that country, yellow an
+average one, red a low one. A green in Norway and a green in Germany do not
+mean the same share, and the bands of yellow and red can overlap. For your
+own threshold, use the **Threshold** helper (**Settings → Devices & services
+→ Helpers → Create helper → Threshold**) on the *Renewable share* sensor.
+
+### Solar and wind
+
+The shares come from a second endpoint of Energy-Charts with the same
+timeline. After sunset its solar series ends; the integration counts the rest
+of that timeline as 0 % solar. If this
+endpoint fails, the shares keep their last values while those cover the
+current interval; the other entities do not depend on it.
+
+### Countries
+
+Checked on 30 November 2026. Energy-Charts can add or change countries at
+any time.
+
+| Data | Countries |
+|---|---|
+| Every 15 minutes | Austria, Croatia, Czechia, Denmark, Estonia, Finland, France, Germany, Hungary, Italy, Lithuania, Luxembourg, Netherlands, Norway, Poland, Romania, Spain, Sweden |
+| Every hour | Belgium, Bulgaria, Latvia, Montenegro, North Macedonia, Portugal, Slovakia, Slovenia, Switzerland, Greece |
+| No data yet | Bosnia and Herzegovina, Cyprus, Georgia, Ireland, Kosovo, Moldova, Serbia, Ukraine, United Kingdom |
+
+Countries without data are in the list, but setup refuses them until
+Energy-Charts sends data. Solar and wind shares are not available for every
+country (for example Slovenia); those sensors are then unavailable.
+
+## Examples
+
+Start the dishwasher when the signal turns green:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.energy_charts_germany_green_now
+    to: "on"
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.dishwasher
+```
+
+Show the greenest time in a notification:
+
+```yaml
+actions:
+  - action: notify.notify
+    data:
+      message: >
+        Greenest time today:
+        {{ as_timestamp(states('sensor.energy_charts_germany_greenest_time_today'))
+           | timestamp_custom('%H:%M') }},
+        {{ state_attr('sensor.energy_charts_germany_greenest_time_today', 'share') }} %
+```
+
+## Troubleshooting
+
+- **"Energy-Charts has no data for this country at the moment":** the API
+  sends an empty forecast for it. See the country table above; try again
+  later.
+- **Entities unavailable:** the API could not be reached for longer than the
+  stored forecast lasts, or its forecast does not cover the current interval
+  (some countries end early). Check the log for `energy_charts_signal`.
+- **Log warning "Update failed, keeping the previous forecast":** a fetch
+  failed, and the entities show the stored forecast while it covers the
+  current interval. The log says "Updates work again" once fetches succeed.
+- **Solar or wind share unavailable:** the second endpoint failed or has no
+  data for that country. The renewable share and the signal are unaffected.
+- **Repair "Energy-Charts will shut down the … endpoint":** Energy-Charts
+  marked an endpoint this integration uses as deprecated. It keeps working
+  for at least six months; watch for an update of the integration.
+- **Diagnostics:** the integration entry offers **Download diagnostics**.
+  The postal code is removed from the file.
+- **Debug logging:** enable it on the integration entry, or add
+  `custom_components.energy_charts_signal: debug` under `logger:` → `logs:`
+  in `configuration.yaml`. The log never contains the postal code.
+
+## Known limitations
+
+- The values apply to a whole country; the postal code has no effect yet.
+- Forecasts change: the values for the next day can move by more than ten
+  percentage points between afternoon and evening.
+- The API limits requests per IP address. Many entries behind one IP are
+  fine at 15 minutes each; the integration waits as long as the API asks.
+
+## Removal
+
+1. **Settings → Devices & services → Energy-Charts Signal** → three-dot menu
+   of the entry → **Delete**. This also deletes its stored forecast.
+2. Optional: **Settings → Marketplace** → **Energy-Charts Signal** →
+   three-dot menu → **Uninstall**, then restart Home Assistant. After a
+   manual installation, delete the folder
+   `custom_components/energy_charts_signal` instead.
+
+## License
+
+[MIT](LICENSE)
+
+The data: [Energy-Charts](https://www.energy-charts.info) by Fraunhofer ISE,
+licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+attribution "energy-charts.info". Every entity carries this attribution.

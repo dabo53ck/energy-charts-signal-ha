@@ -1,0 +1,349 @@
+"""Sensors: renewable share, traffic signal, solar and wind, greenest times."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
+from homeassistant.const import PERCENTAGE, EntityCategory
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
+
+from .api import (
+    SIGNAL_GREEN,
+    SIGNAL_GRID_CONGESTION,
+    SIGNAL_RED,
+    SIGNAL_YELLOW,
+    Interval,
+    SourceInterval,
+)
+from .const import DOMAIN
+from .coordinator import EcsConfigEntry, EcsCoordinator
+from .entity import EcsEntity, end_of_next_24h, end_of_today, green_run_end
+
+PARALLEL_UPDATES = 0
+
+SIGNAL_STATES: dict[int, str] = {
+    SIGNAL_GREEN: "green",
+    SIGNAL_YELLOW: "yellow",
+    SIGNAL_RED: "red",
+    SIGNAL_GRID_CONGESTION: "grid_congestion",
+}
+
+
+@dataclass(frozen=True, kw_only=True)
+class EcsSourceSensorDescription(SensorEntityDescription):
+    """The share of one source (solar, wind) in the current interval."""
+
+    value_fn: Callable[[SourceInterval], float | None]
+
+
+SOURCE_SENSORS: tuple[EcsSourceSensorDescription, ...] = (
+    EcsSourceSensorDescription(
+        key="solar_share",
+        value_fn=lambda item: item.solar,
+    ),
+    EcsSourceSensorDescription(
+        key="wind_onshore_share",
+        value_fn=lambda item: item.wind_onshore,
+    ),
+    EcsSourceSensorDescription(
+        key="wind_offshore_share",
+        value_fn=lambda item: item.wind_offshore,
+    ),
+)
+_OFFSHORE = SOURCE_SENSORS[2]
+
+
+def _greenest(intervals: tuple[Interval, ...]) -> Interval | None:
+    """The interval with the highest share; max() keeps the earliest of equals."""
+    return max(intervals, key=lambda item: item.share, default=None)
+
+
+def _has_offshore(coordinator: EcsCoordinator) -> bool:
+    return any(item.wind_offshore is not None for item in coordinator.data.sources)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: EcsConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Add the sensors of one country."""
+    coordinator = entry.runtime_data.coordinator
+    async_add_entities(
+        [
+            EcsShareSensor(coordinator),
+            EcsSignalSensor(coordinator),
+            EcsGreenestSensor(coordinator, "greenest_today", end_of_today),
+            EcsGreenestSensor(coordinator, "greenest_24h", end_of_next_24h),
+            EcsNextGreenSensor(coordinator),
+            EcsForecastEndSensor(coordinator),
+            *(
+                EcsSourceSensor(coordinator, description)
+                for description in SOURCE_SENSORS[:2]
+            ),
+        ]
+    )
+    # Offshore wind only for countries that have it. The shares can be
+    # missing at setup (their endpoint fails more often), so the sensor is
+    # added once they show offshore wind. One registered before is added
+    # right away, so it does not linger as "not provided".
+    registered = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"{coordinator.country}_{_OFFSHORE.key}"
+    )
+    if registered is not None or _has_offshore(coordinator):
+        async_add_entities([EcsSourceSensor(coordinator, _OFFSHORE)])
+        return
+
+    listening: list[Callable[[], None]] = []
+
+    @callback
+    def _async_stop_listening() -> None:
+        while listening:
+            listening.pop()()
+
+    @callback
+    def _async_add_offshore() -> None:
+        if _has_offshore(coordinator):
+            _async_stop_listening()
+            async_add_entities([EcsSourceSensor(coordinator, _OFFSHORE)])
+
+    listening.append(coordinator.async_add_listener(_async_add_offshore))
+    entry.async_on_unload(_async_stop_listening)
+
+
+class EcsShareSensor(EcsEntity, SensorEntity):
+    """Renewable share of the load in the current interval, with the forecast."""
+
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+    # Up to three days in 15-minute steps: too big for the database.
+    _unrecorded_attributes = frozenset({"forecast"})
+
+    def __init__(self, coordinator: EcsCoordinator) -> None:
+        """Set up the share sensor."""
+        super().__init__(coordinator, "share")
+
+    @property
+    def native_value(self) -> float | None:
+        """The share of the current interval (can be above 100 %)."""
+        item = self.current_interval
+        return None if item is None else item.share
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The forecast from the current interval on, and its state."""
+        data = self.coordinator.data
+        return {
+            "forecast": [
+                {
+                    "start": item.start.isoformat(),
+                    "share": item.share,
+                    "signal": item.signal,
+                }
+                for item in data.intervals_from(dt_util.utcnow())
+            ],
+            "generated_at": None
+            if data.generated_at is None
+            else data.generated_at.isoformat(),
+            "substitute": data.substitute,
+        }
+
+
+class EcsSignalSensor(EcsEntity, SensorEntity):
+    """The traffic signal of the current interval."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = list(SIGNAL_STATES.values())
+
+    def __init__(self, coordinator: EcsCoordinator) -> None:
+        """Set up the signal sensor."""
+        super().__init__(coordinator, "signal")
+
+    @property
+    def native_value(self) -> str | None:
+        """green, yellow, red or grid_congestion."""
+        item = self.current_interval
+        return (
+            None if item is None or item.signal is None else SIGNAL_STATES[item.signal]
+        )
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The code as the API sends it (-1 to 2)."""
+        item = self.current_interval
+        return {"code": None if item is None else item.signal}
+
+
+class EcsGreenestSensor(EcsEntity, SensorEntity):
+    """Start of the interval with the highest share in a time window.
+
+    Only intervals that have not started yet count, so the value always lies
+    ahead and a time trigger on it can still fire; "Greenest now" tells
+    whether the current interval is as green as it gets. The window ends at
+    the end of the forecast at the latest: ``window_complete`` says whether
+    the forecast covers all of it.
+    """
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(
+        self,
+        coordinator: EcsCoordinator,
+        key: str,
+        window_end: Callable[[datetime], datetime],
+    ) -> None:
+        """Set up the sensor ``key`` for the window up to ``window_end``."""
+        super().__init__(coordinator, key)
+        self._window_end = window_end
+
+    def _best(self) -> Interval | None:
+        now = dt_util.utcnow()
+        return _greenest(
+            self.coordinator.data.intervals_ahead(now, self._window_end(now))
+        )
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Start of the greenest interval; unknown when none is left."""
+        best = self._best()
+        return None if best is None else best.start
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Share, signal and end of the greenest interval, and the window."""
+        now = dt_util.utcnow()
+        window_end = self._window_end(now)
+        forecast_end = self.coordinator.data.forecast_end
+        best = self._best()
+        return {
+            "share": None if best is None else best.share,
+            "signal": None if best is None else best.signal,
+            "end": None if best is None else best.end.isoformat(),
+            "window_end": window_end.isoformat(),
+            "window_complete": forecast_end is not None and forecast_end >= window_end,
+        }
+
+
+class EcsNextGreenSensor(EcsEntity, SensorEntity):
+    """Start of the next green phase that has not started yet.
+
+    While the signal is green, this is the phase after the current one;
+    "Green now" with its ``until`` attribute covers the current phase.
+    """
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, coordinator: EcsCoordinator) -> None:
+        """Set up the sensor."""
+        super().__init__(coordinator, "next_green")
+
+    def _next_phase(self) -> tuple[Interval, datetime] | None:
+        now = dt_util.utcnow()
+        intervals = self.coordinator.data.intervals_from(now)
+        for index, item in enumerate(intervals):
+            if item.start <= now or item.signal != SIGNAL_GREEN:
+                continue
+            before = intervals[index - 1] if index else None
+            # A green interval right after a green one continues that phase.
+            if (
+                before is None
+                or before.signal != SIGNAL_GREEN
+                or before.end != item.start
+            ):
+                return item, green_run_end(intervals, index)
+        return None
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Start of the next green phase; unknown when the forecast has none."""
+        phase = self._next_phase()
+        return None if phase is None else phase[0].start
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """End and length of that phase."""
+        phase = self._next_phase()
+        if phase is None:
+            return {"end": None, "duration_minutes": None}
+        start, end = phase[0].start, phase[1]
+        return {
+            "end": end.isoformat(),
+            "duration_minutes": round((end - start).total_seconds() / 60),
+        }
+
+
+class EcsForecastEndSensor(EcsEntity, SensorEntity):
+    """End of the forecast; it reaches the next day only from the evening on."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: EcsCoordinator) -> None:
+        """Set up the sensor."""
+        super().__init__(coordinator, "forecast_end")
+
+    @property
+    def native_value(self) -> datetime | None:
+        """End of the last interval of the forecast."""
+        return self.coordinator.data.forecast_end
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """When Energy-Charts made the forecast."""
+        generated = self.coordinator.data.generated_at
+        return {"generated_at": None if generated is None else generated.isoformat()}
+
+
+class EcsSourceSensor(EcsEntity, SensorEntity):
+    """Share of solar or wind power in the current interval, with the forecast."""
+
+    entity_description: EcsSourceSensorDescription
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 1
+    _unrecorded_attributes = frozenset({"forecast"})
+
+    def __init__(
+        self, coordinator: EcsCoordinator, description: EcsSourceSensorDescription
+    ) -> None:
+        """Set up the sensor for ``description``."""
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+
+    def _current(self) -> float | None:
+        item = self.coordinator.data.source_at(dt_util.utcnow())
+        return None if item is None else self.entity_description.value_fn(item)
+
+    @property
+    def available(self) -> bool:
+        """Unavailable when the shares do not cover the current interval."""
+        return super().available and self._current() is not None
+
+    @property
+    def native_value(self) -> float | None:
+        """The share of the current interval."""
+        return self._current()
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The forecast of this share from the current interval on."""
+        value_fn = self.entity_description.value_fn
+        return {
+            "forecast": [
+                {"start": item.start.isoformat(), "share": value_fn(item)}
+                for item in self.coordinator.data.sources_from(dt_util.utcnow())
+            ]
+        }

@@ -1,0 +1,75 @@
+name: Bug report
+description: Something is not working as expected
+labels: ["bug", "needs triage"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part is affected?
+      options:
+        - Setup (country, postal code, options)
+        - Sensors (renewable share, traffic signal, solar and wind, greenest times, next green phase)
+        - Binary sensors (Green now, Greenest now)
+        - Forecast (forecast attribute, updates, stale data)
+        - Diagnostics (the diagnostics download)
+        - Documentation
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, in the order you did it.
+      placeholder: |
+        1. …
+        2. …
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+      description: Settings → About, e.g. `2026.11.2`.
+    validations:
+      required: true
+  - type: input
+    id: integration_version
+    attributes:
+      label: Integration version
+      description: Shown in the Marketplace (HACS), or `version` in `custom_components/energy_charts_signal/manifest.json`.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: >
+        Settings → System → Logs, filtered to `energy_charts_signal`. For more detail,
+        enable debug logging on the integration entry, reproduce the problem and
+        disable it again; Home Assistant then offers the log as a download. The
+        postal code is never logged.
+      render: text
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: >
+        Optional. Settings → Devices & services → Energy-Charts Signal, three-dot menu
+        of the entry, Download diagnostics, then drag the file in here. The postal
+        code is removed from it.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues.
+          required: true

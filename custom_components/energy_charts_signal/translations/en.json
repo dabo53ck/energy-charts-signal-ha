@@ -1,0 +1,232 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energy-Charts Signal",
+        "description": "Renewable share of the electricity load and the traffic signal of one country, by Energy-Charts (Fraunhofer ISE). Data licensed CC BY 4.0.",
+        "data": {
+          "country": "Country",
+          "postal_code": "Postal code (optional)"
+        },
+        "data_description": {
+          "country": "The values apply to the whole country.",
+          "postal_code": "Energy-Charts does not use it yet. It is sent with every request and takes effect once Energy-Charts considers the local grid."
+        }
+      }
+    },
+    "error": {
+      "no_data": "Energy-Charts has no data for this country at the moment. Choose another country or try again later.",
+      "invalid_postal_code": "Enter a postal code of 2 to 10 letters, digits, spaces or hyphens.",
+      "cannot_connect": "Could not reach the Energy-Charts API. Try again later.",
+      "unknown": "Unexpected answer from the API, see the log."
+    },
+    "abort": {
+      "already_configured": "This country is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Postal code",
+        "data": {
+          "postal_code": "Postal code (optional)"
+        },
+        "data_description": {
+          "postal_code": "Energy-Charts does not use it yet. Leave empty to remove it."
+        }
+      }
+    },
+    "error": {
+      "invalid_postal_code": "Enter a postal code of 2 to 10 letters, digits, spaces or hyphens."
+    }
+  },
+  "selector": {
+    "country": {
+      "options": {
+        "at": "Austria",
+        "ba": "Bosnia and Herzegovina",
+        "be": "Belgium",
+        "bg": "Bulgaria",
+        "ch": "Switzerland",
+        "cy": "Cyprus",
+        "cz": "Czechia",
+        "de": "Germany",
+        "dk": "Denmark",
+        "ee": "Estonia",
+        "es": "Spain",
+        "fi": "Finland",
+        "fr": "France",
+        "ge": "Georgia",
+        "gr": "Greece",
+        "hr": "Croatia",
+        "hu": "Hungary",
+        "ie": "Ireland",
+        "it": "Italy",
+        "lt": "Lithuania",
+        "lu": "Luxembourg",
+        "lv": "Latvia",
+        "md": "Moldova",
+        "me": "Montenegro",
+        "mk": "North Macedonia",
+        "nl": "Netherlands",
+        "no": "Norway",
+        "pl": "Poland",
+        "pt": "Portugal",
+        "ro": "Romania",
+        "rs": "Serbia",
+        "se": "Sweden",
+        "si": "Slovenia",
+        "sk": "Slovakia",
+        "ua": "Ukraine",
+        "uk": "United Kingdom",
+        "xk": "Kosovo"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "green_now": {
+        "name": "Green now",
+        "state_attributes": {
+          "until": {
+            "name": "Until"
+          }
+        }
+      },
+      "greenest_now": {
+        "name": "Greenest now",
+        "state_attributes": {
+          "share": {
+            "name": "Share"
+          },
+          "best_share_24h": {
+            "name": "Best share next 24 h"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "share": {
+        "name": "Renewable share",
+        "state_attributes": {
+          "forecast": {
+            "name": "Forecast"
+          },
+          "generated_at": {
+            "name": "Generated at"
+          },
+          "substitute": {
+            "name": "Substitute values"
+          }
+        }
+      },
+      "signal": {
+        "name": "Traffic signal",
+        "state": {
+          "green": "Green",
+          "yellow": "Yellow",
+          "red": "Red",
+          "grid_congestion": "Red (grid congestion)"
+        },
+        "state_attributes": {
+          "code": {
+            "name": "Code"
+          }
+        }
+      },
+      "greenest_today": {
+        "name": "Greenest time today",
+        "state_attributes": {
+          "share": {
+            "name": "Share"
+          },
+          "signal": {
+            "name": "Signal"
+          },
+          "end": {
+            "name": "End"
+          },
+          "window_end": {
+            "name": "Window end"
+          },
+          "window_complete": {
+            "name": "Window complete"
+          }
+        }
+      },
+      "greenest_24h": {
+        "name": "Greenest time next 24 h",
+        "state_attributes": {
+          "share": {
+            "name": "Share"
+          },
+          "signal": {
+            "name": "Signal"
+          },
+          "end": {
+            "name": "End"
+          },
+          "window_end": {
+            "name": "Window end"
+          },
+          "window_complete": {
+            "name": "Window complete"
+          }
+        }
+      },
+      "next_green": {
+        "name": "Next green phase",
+        "state_attributes": {
+          "end": {
+            "name": "End"
+          },
+          "duration_minutes": {
+            "name": "Duration (minutes)"
+          }
+        }
+      },
+      "forecast_end": {
+        "name": "Forecast until",
+        "state_attributes": {
+          "generated_at": {
+            "name": "Generated at"
+          }
+        }
+      },
+      "solar_share": {
+        "name": "Solar share",
+        "state_attributes": {
+          "forecast": {
+            "name": "Forecast"
+          }
+        }
+      },
+      "wind_onshore_share": {
+        "name": "Onshore wind share",
+        "state_attributes": {
+          "forecast": {
+            "name": "Forecast"
+          }
+        }
+      },
+      "wind_offshore_share": {
+        "name": "Offshore wind share",
+        "state_attributes": {
+          "forecast": {
+            "name": "Forecast"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "signal_deprecated": {
+      "title": "Energy-Charts will shut down the signal endpoint",
+      "description": "The Energy-Charts API marks the signal endpoint used by this integration as deprecated. It keeps working for at least six months. Watch for an update of the integration."
+    },
+    "sources_deprecated": {
+      "title": "Energy-Charts will shut down the solar and wind endpoint",
+      "description": "The Energy-Charts API marks the endpoint for the solar and wind shares as deprecated. It keeps working for at least six months. Watch for an update of the integration."
+    }
+  }
+}

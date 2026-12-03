@@ -1,0 +1,23 @@
+{
+  "domain": "energy_charts_signal",
+  "name": "Energy-Charts Signal",
+  "categories": [
+    "energy"
+  ],
+  "codeowners": [
+    "@dabo53ck"
+  ],
+  "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
+  "documentation": "https://github.com/dabo53ck/energy-charts-signal-ha",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/dabo53ck/energy-charts-signal-ha/issues",
+  "loggers": [
+    "custom_components.energy_charts_signal"
+  ],
+  "requirements": [],
+  "version": "0.1.0"
+}

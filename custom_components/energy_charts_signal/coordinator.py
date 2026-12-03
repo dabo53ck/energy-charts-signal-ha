@@ -1,0 +1,346 @@
+"""Data update coordinator for the Energy-Charts Signal integration."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any, Protocol
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
+
+from .api import (
+    EcsClient,
+    EcsError,
+    EcsRateLimitError,
+    Interval,
+    SignalForecast,
+    SourceForecast,
+    SourceInterval,
+)
+from .const import CONF_COUNTRY, CONF_POSTAL_CODE, DOMAIN, UPDATE_INTERVAL
+
+_LOGGER = logging.getLogger(__name__)
+
+# The forecast is kept in .storage: after a restart the current interval is
+# known even when the first fetch fails.
+STORAGE_VERSION = 1
+# Seconds between a fetch and writing it; a pending write is done when Home
+# Assistant stops.
+STORAGE_SAVE_DELAY = 10
+# Intervals that ended longer ago than this are dropped.
+KEEP_PAST = timedelta(hours=24)
+
+ISSUE_SIGNAL_DEPRECATED = "signal_deprecated"
+ISSUE_SOURCES_DEPRECATED = "sources_deprecated"
+
+
+def storage_key(entry_id: str) -> str:
+    """The .storage key of the forecast of one config entry."""
+    return f"{DOMAIN}.{entry_id}"
+
+
+class _Timed(Protocol):
+    @property
+    def start(self) -> datetime: ...  # pragma: no cover
+
+    @property
+    def end(self) -> datetime: ...  # pragma: no cover
+
+
+def _at[T: _Timed](items: Iterable[T], when: datetime) -> T | None:
+    for item in items:
+        if item.start <= when < item.end:
+            return item
+    return None
+
+
+@dataclass(frozen=True, slots=True)
+class CountryData:
+    """What the entities of one country show."""
+
+    intervals: tuple[Interval, ...] = ()
+    # The newest forecast taken over.
+    generated_at: datetime | None = None
+    substitute: bool = False
+    sources: tuple[SourceInterval, ...] = ()
+    # True while the last fetch of the solar and wind shares failed.
+    sources_failed: bool = False
+
+    def interval_at(self, when: datetime) -> Interval | None:
+        """The interval that contains ``when``."""
+        return _at(self.intervals, when)
+
+    def intervals_from(self, when: datetime) -> tuple[Interval, ...]:
+        """The interval containing ``when`` and all later ones."""
+        return tuple(item for item in self.intervals if item.end > when)
+
+    def intervals_ahead(self, now: datetime, end: datetime) -> tuple[Interval, ...]:
+        """The intervals that start after ``now`` and before ``end``."""
+        return tuple(item for item in self.intervals if now < item.start < end)
+
+    def source_at(self, when: datetime) -> SourceInterval | None:
+        """The solar and wind shares of the interval that contains ``when``."""
+        return _at(self.sources, when)
+
+    def sources_from(self, when: datetime) -> tuple[SourceInterval, ...]:
+        """The solar and wind shares from the current interval on."""
+        return tuple(item for item in self.sources if item.end > when)
+
+    @property
+    def forecast_end(self) -> datetime | None:
+        """End of the last interval of the signal forecast."""
+        return self.intervals[-1].end if self.intervals else None
+
+
+def merge_signal(
+    old: CountryData, new: SignalForecast, now: datetime
+) -> tuple[tuple[Interval, ...], datetime | None]:
+    """Combine the kept intervals with a new answer.
+
+    The API sits behind caches that at times answer with an older forecast
+    than the one before (``generated_at`` jumps back and forth within
+    seconds). An older answer only adds intervals that are not known yet;
+    a newer one replaces the values of the intervals it has. Intervals only
+    the old forecast has (the past ones, mostly) are kept.
+    """
+    older = (
+        new.generated_at is not None
+        and old.generated_at is not None
+        and new.generated_at < old.generated_at
+    )
+    merged = {item.start: item for item in old.intervals}
+    for item in new.intervals:
+        if not older or item.start not in merged:
+            merged[item.start] = item
+    generated = (
+        old.generated_at if older or new.generated_at is None else new.generated_at
+    )
+    return _recent(merged.values(), now), generated
+
+
+def merge_sources(
+    old: Iterable[SourceInterval], new: SourceForecast, now: datetime
+) -> tuple[SourceInterval, ...]:
+    """New shares replace kept ones of the same interval; others are kept."""
+    merged = {item.start: item for item in old}
+    merged.update((item.start, item) for item in new.intervals)
+    return _recent(merged.values(), now)
+
+
+def _recent[T: _Timed](items: Iterable[T], now: datetime) -> tuple[T, ...]:
+    return tuple(
+        sorted(
+            (item for item in items if item.end > now - KEEP_PAST),
+            key=lambda item: item.start,
+        )
+    )
+
+
+def _to_stored(data: CountryData) -> dict[str, Any]:
+    return {
+        "generated_at": None
+        if data.generated_at is None
+        else data.generated_at.isoformat(),
+        "substitute": data.substitute,
+        "intervals": [
+            {
+                "start": item.start.isoformat(),
+                "end": item.end.isoformat(),
+                "share": item.share,
+                "signal": item.signal,
+            }
+            for item in data.intervals
+        ],
+        "sources": [
+            {
+                "start": item.start.isoformat(),
+                "end": item.end.isoformat(),
+                "solar": item.solar,
+                "wind_onshore": item.wind_onshore,
+                "wind_offshore": item.wind_offshore,
+            }
+            for item in data.sources
+        ],
+    }
+
+
+def _opt_float(value: Any) -> float | None:
+    return None if value is None else float(value)
+
+
+def _from_stored(data: Mapping[str, Any]) -> CountryData:
+    """Rebuild a stored forecast; raises KeyError/TypeError/ValueError."""
+    generated = data["generated_at"]
+    return CountryData(
+        intervals=tuple(
+            Interval(
+                start=datetime.fromisoformat(item["start"]),
+                end=datetime.fromisoformat(item["end"]),
+                share=float(item["share"]),
+                signal=None if item["signal"] is None else int(item["signal"]),
+            )
+            for item in data["intervals"]
+        ),
+        generated_at=None if generated is None else datetime.fromisoformat(generated),
+        substitute=bool(data["substitute"]),
+        sources=tuple(
+            SourceInterval(
+                start=datetime.fromisoformat(item["start"]),
+                end=datetime.fromisoformat(item["end"]),
+                solar=_opt_float(item["solar"]),
+                wind_onshore=_opt_float(item["wind_onshore"]),
+                wind_offshore=_opt_float(item["wind_offshore"]),
+            )
+            for item in data["sources"]
+        ),
+    )
+
+
+@dataclass(slots=True)
+class EcsRuntimeData:
+    """Objects that live as long as the config entry is loaded."""
+
+    coordinator: EcsCoordinator
+
+
+type EcsConfigEntry = ConfigEntry[EcsRuntimeData]
+
+
+class EcsCoordinator(DataUpdateCoordinator[CountryData]):
+    """Fetches the forecast of one country every 15 minutes."""
+
+    config_entry: EcsConfigEntry
+
+    def __init__(
+        self, hass: HomeAssistant, entry: EcsConfigEntry, client: EcsClient
+    ) -> None:
+        """Set up the coordinator for ``entry``."""
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=f"{DOMAIN} {entry.data[CONF_COUNTRY]}",
+            update_interval=UPDATE_INTERVAL,
+        )
+        self._client = client
+        self._failing = False
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, storage_key(entry.entry_id)
+        )
+
+    @property
+    def country(self) -> str:
+        """The API code of the country."""
+        country: str = self.config_entry.data[CONF_COUNTRY]
+        return country
+
+    @property
+    def postal_code(self) -> str | None:
+        """The postal code from the options, if any."""
+        value = self.config_entry.options.get(CONF_POSTAL_CODE)
+        return value if isinstance(value, str) and value else None
+
+    @property
+    def using_previous_forecast(self) -> bool:
+        """True while updates fail and the kept forecast is still shown."""
+        return self._failing
+
+    async def async_load_stored_forecast(self) -> None:
+        """Start from the forecast stored before the last restart.
+
+        Call before the first refresh: while the API cannot be reached, the
+        stored forecast is shown as long as it covers the current interval.
+        """
+        stored = await self._store.async_load()
+        if stored is None:
+            return
+        try:
+            self.data = _from_stored(stored)
+        except (KeyError, TypeError, ValueError) as err:
+            _LOGGER.debug("Ignoring the stored forecast: %r", err)
+            return
+        _LOGGER.debug("Loaded the stored forecast up to %s", self.data.forecast_end)
+
+    async def _async_update_data(self) -> CountryData:
+        now = dt_util.utcnow()
+        old = self.data if self.data is not None else CountryData()
+        try:
+            signal = await self._client.get_signal(self.country, self.postal_code)
+            if not signal.intervals:
+                raise EcsError("The API sent no data for this country")
+        except EcsError as err:
+            return self._keep_or_fail(old, now, err)
+        if self._failing:
+            _LOGGER.info("Updates work again")
+            self._failing = False
+        self._set_deprecated_issue(ISSUE_SIGNAL_DEPRECATED, signal.deprecated)
+        intervals, generated_at = merge_signal(old, signal, now)
+        sources, sources_failed = await self._async_update_sources(old, now)
+        data = CountryData(
+            intervals=intervals,
+            generated_at=generated_at,
+            substitute=signal.substitute,
+            sources=sources,
+            sources_failed=sources_failed,
+        )
+        _LOGGER.debug(
+            "Fetched the forecast generated at %s (now up to %s, %d source intervals)",
+            signal.generated_at,
+            data.forecast_end,
+            len(sources),
+        )
+        self._store.async_delay_save(lambda: _to_stored(data), STORAGE_SAVE_DELAY)
+        return data
+
+    async def _async_update_sources(
+        self, old: CountryData, now: datetime
+    ) -> tuple[tuple[SourceInterval, ...], bool]:
+        """Fetch the solar and wind shares; on failure keep the old ones.
+
+        A failure here does not fail the update: the signal is the main
+        value, and the solar and wind sensors go unavailable once the kept
+        shares no longer cover the current interval.
+        """
+        try:
+            sources = await self._client.get_sources(self.country)
+        except EcsError as err:
+            _LOGGER.debug("Could not fetch the solar and wind shares: %s", err)
+            return _recent(old.sources, now), True
+        self._set_deprecated_issue(ISSUE_SOURCES_DEPRECATED, sources.deprecated)
+        return merge_sources(old.sources, sources, now), False
+
+    def _keep_or_fail(
+        self, old: CountryData, now: datetime, err: EcsError
+    ) -> CountryData:
+        """Keep showing the last forecast while it covers the current interval."""
+        if old.interval_at(now) is not None:
+            if not self._failing:
+                _LOGGER.warning("Update failed, keeping the previous forecast: %s", err)
+            self._failing = True
+            return old
+        retry_after = err.retry_after if isinstance(err, EcsRateLimitError) else None
+        raise UpdateFailed(
+            f"Could not fetch the forecast: {err}", retry_after=retry_after
+        ) from err
+
+    def _set_deprecated_issue(self, issue_id: str, deprecated: bool) -> None:
+        """Tell the user in Repairs once Energy-Charts announces a shutdown."""
+        if deprecated:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=issue_id,
+                learn_more_url="https://api.energy-charts.info",
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)

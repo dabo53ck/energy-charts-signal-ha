@@ -1,0 +1,53 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "green_now": {
+        "default": "mdi:leaf-off",
+        "state": {
+          "on": "mdi:leaf"
+        }
+      },
+      "greenest_now": {
+        "default": "mdi:timer-sand",
+        "state": {
+          "on": "mdi:clock-check"
+        }
+      }
+    },
+    "sensor": {
+      "share": {
+        "default": "mdi:leaf"
+      },
+      "signal": {
+        "default": "mdi:traffic-light",
+        "state": {
+          "green": "mdi:traffic-light",
+          "yellow": "mdi:traffic-light-outline",
+          "red": "mdi:traffic-light-outline",
+          "grid_congestion": "mdi:transmission-tower-off"
+        }
+      },
+      "greenest_today": {
+        "default": "mdi:clock-check-outline"
+      },
+      "greenest_24h": {
+        "default": "mdi:clock-check-outline"
+      },
+      "next_green": {
+        "default": "mdi:clock-start"
+      },
+      "forecast_end": {
+        "default": "mdi:calendar-end"
+      },
+      "solar_share": {
+        "default": "mdi:solar-power"
+      },
+      "wind_onshore_share": {
+        "default": "mdi:wind-turbine"
+      },
+      "wind_offshore_share": {
+        "default": "mdi:wind-turbine"
+      }
+    }
+  }
+}

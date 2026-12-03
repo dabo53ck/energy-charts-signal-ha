@@ -1,0 +1,232 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energy-Charts Signal",
+        "description": "Ökostromanteil an der Last und Ampel eines Landes, von Energy-Charts (Fraunhofer ISE). Daten unter CC BY 4.0.",
+        "data": {
+          "country": "Land",
+          "postal_code": "Postleitzahl (optional)"
+        },
+        "data_description": {
+          "country": "Die Werte gelten für das ganze Land.",
+          "postal_code": "Energy-Charts wertet sie noch nicht aus. Sie wird bei jedem Abruf mitgeschickt und wirkt, sobald Energy-Charts das lokale Netz berücksichtigt."
+        }
+      }
+    },
+    "error": {
+      "no_data": "Energy-Charts hat für dieses Land gerade keine Daten. Wähle ein anderes Land oder versuche es später erneut.",
+      "invalid_postal_code": "Gib eine Postleitzahl aus 2 bis 10 Buchstaben, Ziffern, Leerzeichen oder Bindestrichen ein.",
+      "cannot_connect": "Die Energy-Charts-API ist nicht erreichbar. Versuche es später erneut.",
+      "unknown": "Unerwartete Antwort der API, siehe Protokoll."
+    },
+    "abort": {
+      "already_configured": "Dieses Land ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Postleitzahl",
+        "data": {
+          "postal_code": "Postleitzahl (optional)"
+        },
+        "data_description": {
+          "postal_code": "Energy-Charts wertet sie noch nicht aus. Leer lassen, um sie zu entfernen."
+        }
+      }
+    },
+    "error": {
+      "invalid_postal_code": "Gib eine Postleitzahl aus 2 bis 10 Buchstaben, Ziffern, Leerzeichen oder Bindestrichen ein."
+    }
+  },
+  "selector": {
+    "country": {
+      "options": {
+        "at": "Österreich",
+        "ba": "Bosnien und Herzegowina",
+        "be": "Belgien",
+        "bg": "Bulgarien",
+        "ch": "Schweiz",
+        "cy": "Zypern",
+        "cz": "Tschechien",
+        "de": "Deutschland",
+        "dk": "Dänemark",
+        "ee": "Estland",
+        "es": "Spanien",
+        "fi": "Finnland",
+        "fr": "Frankreich",
+        "ge": "Georgien",
+        "gr": "Griechenland",
+        "hr": "Kroatien",
+        "hu": "Ungarn",
+        "ie": "Irland",
+        "it": "Italien",
+        "lt": "Litauen",
+        "lu": "Luxemburg",
+        "lv": "Lettland",
+        "md": "Moldau",
+        "me": "Montenegro",
+        "mk": "Nordmazedonien",
+        "nl": "Niederlande",
+        "no": "Norwegen",
+        "pl": "Polen",
+        "pt": "Portugal",
+        "ro": "Rumänien",
+        "rs": "Serbien",
+        "se": "Schweden",
+        "si": "Slowenien",
+        "sk": "Slowakei",
+        "ua": "Ukraine",
+        "uk": "Vereinigtes Königreich",
+        "xk": "Kosovo"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "green_now": {
+        "name": "Gerade grün",
+        "state_attributes": {
+          "until": {
+            "name": "Bis"
+          }
+        }
+      },
+      "greenest_now": {
+        "name": "Jetzt am grünsten",
+        "state_attributes": {
+          "share": {
+            "name": "Anteil"
+          },
+          "best_share_24h": {
+            "name": "Bester Anteil nächste 24 h"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "share": {
+        "name": "Ökostromanteil",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          },
+          "generated_at": {
+            "name": "Erstellt um"
+          },
+          "substitute": {
+            "name": "Ersatzwerte"
+          }
+        }
+      },
+      "signal": {
+        "name": "Ampel",
+        "state": {
+          "green": "Grün",
+          "yellow": "Gelb",
+          "red": "Rot",
+          "grid_congestion": "Rot (Netzengpass)"
+        },
+        "state_attributes": {
+          "code": {
+            "name": "Code"
+          }
+        }
+      },
+      "greenest_today": {
+        "name": "Grünster Zeitpunkt heute",
+        "state_attributes": {
+          "share": {
+            "name": "Anteil"
+          },
+          "signal": {
+            "name": "Ampel"
+          },
+          "end": {
+            "name": "Ende"
+          },
+          "window_end": {
+            "name": "Fensterende"
+          },
+          "window_complete": {
+            "name": "Fenster vollständig"
+          }
+        }
+      },
+      "greenest_24h": {
+        "name": "Grünster Zeitpunkt nächste 24 h",
+        "state_attributes": {
+          "share": {
+            "name": "Anteil"
+          },
+          "signal": {
+            "name": "Ampel"
+          },
+          "end": {
+            "name": "Ende"
+          },
+          "window_end": {
+            "name": "Fensterende"
+          },
+          "window_complete": {
+            "name": "Fenster vollständig"
+          }
+        }
+      },
+      "next_green": {
+        "name": "Nächste grüne Phase",
+        "state_attributes": {
+          "end": {
+            "name": "Ende"
+          },
+          "duration_minutes": {
+            "name": "Dauer (Minuten)"
+          }
+        }
+      },
+      "forecast_end": {
+        "name": "Prognose bis",
+        "state_attributes": {
+          "generated_at": {
+            "name": "Erstellt um"
+          }
+        }
+      },
+      "solar_share": {
+        "name": "Solaranteil",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          }
+        }
+      },
+      "wind_onshore_share": {
+        "name": "Windanteil an Land",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          }
+        }
+      },
+      "wind_offshore_share": {
+        "name": "Windanteil auf See",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "signal_deprecated": {
+      "title": "Energy-Charts schaltet den Ampel-Endpunkt ab",
+      "description": "Die Energy-Charts-API markiert den Ampel-Endpunkt dieser Integration als veraltet. Er funktioniert noch mindestens sechs Monate. Achte auf ein Update der Integration."
+    },
+    "sources_deprecated": {
+      "title": "Energy-Charts schaltet den Solar- und Wind-Endpunkt ab",
+      "description": "Die Energy-Charts-API markiert den Endpunkt für den Solar- und Windanteil als veraltet. Er funktioniert noch mindestens sechs Monate. Achte auf ein Update der Integration."
+    }
+  }
+}

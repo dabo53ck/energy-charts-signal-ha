@@ -1,0 +1,244 @@
+"""Tests for the API client and the parsing of its answers."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import aiohttp
+import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+from custom_components.energy_charts_signal.api import (
+    SIGNAL_URL,
+    SOURCES_URL,
+    EcsClient,
+    EcsConnectionError,
+    EcsRateLimitError,
+    EcsResponseError,
+    parse_signal,
+    parse_sources,
+)
+
+from .conftest import signal_answer, sources_answer
+from .ha_testing import AiohttpClientMocker
+
+# --- parse_signal ---------------------------------------------------------
+
+
+def test_parse_signal_germany() -> None:
+    """96 quarter hours of today, in UTC, with the metadata of the answer."""
+    forecast = parse_signal(signal_answer("de"))
+    assert len(forecast.intervals) == 96
+    first = forecast.intervals[0]
+    assert first.start == datetime(2026, 12, 2, 23, 0, tzinfo=UTC)
+    assert first.end - first.start == timedelta(minutes=15)
+    assert (first.share, first.signal) == (31.2, 0)
+    assert forecast.generated_at == datetime.fromisoformat("2026-12-03T16:55:28+01:00")
+    assert forecast.substitute is False
+    assert forecast.deprecated is False
+
+
+def test_parse_signal_hourly() -> None:
+    """Belgium sends hours; the interval length comes from the answer."""
+    forecast = parse_signal(signal_answer("be"))
+    assert len(forecast.intervals) == 48
+    assert {item.end - item.start for item in forecast.intervals} == {
+        timedelta(hours=1)
+    }
+
+
+def test_parse_signal_without_data() -> None:
+    """The United Kingdom has no data: an empty forecast, no error."""
+    forecast = parse_signal(signal_answer("uk"))
+    assert forecast.intervals == ()
+    assert forecast.deprecated is False
+
+
+def test_parse_signal_skips_bad_points_and_reads_flags() -> None:
+    """Points without a share or time are left out; flags as strings or bools."""
+    data: dict[str, Any] = {
+        "interval_minutes": None,
+        "generated_at": "not a time",
+        "attributes": {"substitute": "true"},
+        "deprecated": True,
+        "data": [
+            "not an object",
+            {"timestamp": "2026-12-03T00:00:00", "values": {"share": 1}},
+            {"timestamp": "garbage", "values": {"share": 1}},
+            {"timestamp": 5, "values": {"share": 1}},
+            {"timestamp": "2026-12-03T00:00:00+01:00", "values": "x"},
+            {"timestamp": "2026-12-03T00:15:00+01:00", "values": {"share": None}},
+            {"timestamp": "2026-12-03T00:30:00+01:00", "values": {"share": True}},
+            {
+                "timestamp": "2026-12-03T00:45:00+01:00",
+                "values": {"share": 128.7, "signal": 7},
+            },
+            {
+                "timestamp": "2026-12-03T00:30:00+01:00",
+                "values": {"share": 50, "signal": True},
+            },
+            {
+                "timestamp": "2026-12-03T01:00:00+01:00",
+                "values": {"share": 12.5, "signal": -1},
+            },
+        ],
+    }
+    forecast = parse_signal(data)
+    assert [(item.share, item.signal) for item in forecast.intervals] == [
+        (50.0, None),
+        (128.7, None),
+        (12.5, -1),
+    ]
+    # Without interval_minutes, an interval is 15 minutes long.
+    assert forecast.intervals[0].end - forecast.intervals[0].start == timedelta(
+        minutes=15
+    )
+    assert forecast.generated_at is None
+    assert forecast.substitute is True
+    assert forecast.deprecated is True
+
+
+def test_parse_signal_without_attributes() -> None:
+    """Missing attributes mean: no substitute values."""
+    assert parse_signal({"data": []}).substitute is False
+
+
+@pytest.mark.parametrize("data", [[], {"data": {}}, {"no": "data"}])
+def test_parse_signal_rejects_other_shapes(data: Any) -> None:
+    """Anything but an object with a data list is an error."""
+    with pytest.raises(EcsResponseError):
+        parse_signal(data)
+
+
+# --- parse_sources --------------------------------------------------------
+
+
+def test_parse_sources_pads_solar_with_zero() -> None:
+    """Solar ends after sunset; the rest of the day counts as 0 %."""
+    data = sources_answer("de")
+    assert len(data["solar_share"]) < len(data["unix_seconds"])
+    forecast = parse_sources(data)
+    assert len(forecast.intervals) == len(data["unix_seconds"])
+    last = forecast.intervals[-1]
+    assert last.solar == 0.0
+    assert last.wind_onshore == data["wind_onshore_share"][-1]
+    assert last.wind_offshore == data["wind_offshore_share"][-1]
+    assert last.end - last.start == timedelta(minutes=15)
+    assert forecast.substitute is False
+    assert forecast.deprecated is False
+
+
+def test_parse_sources_without_offshore_wind() -> None:
+    """Austria has no offshore wind: null for the whole series."""
+    forecast = parse_sources(sources_answer("at"))
+    assert all(item.wind_offshore is None for item in forecast.intervals)
+    assert any(item.wind_onshore for item in forecast.intervals)
+
+
+def test_parse_sources_hourly() -> None:
+    """Belgium sends hours."""
+    forecast = parse_sources(sources_answer("be"))
+    assert forecast.intervals[0].end - forecast.intervals[0].start == timedelta(hours=1)
+
+
+def test_parse_sources_missing_series_stay_unknown() -> None:
+    """Without a solar series nothing is padded; short wind series end early."""
+    forecast = parse_sources(
+        {
+            "unix_seconds": [1764716400, 1764717300],
+            "wind_onshore_share": [3.5],
+            "substitute": "true",
+            "deprecated": True,
+        }
+    )
+    first, second = forecast.intervals
+    assert (first.solar, first.wind_onshore) == (None, 3.5)
+    assert (second.solar, second.wind_onshore) == (None, None)
+    assert forecast.substitute is True
+    assert forecast.deprecated is True
+
+
+def test_parse_sources_single_point() -> None:
+    """One point alone gets the default length of 15 minutes."""
+    (item,) = parse_sources(
+        {"unix_seconds": [1764716400], "solar_share": [1]}
+    ).intervals
+    assert item.end - item.start == timedelta(minutes=15)
+    assert item.solar == 1.0
+
+
+@pytest.mark.parametrize(
+    "data",
+    [[], {"unix_seconds": None}, {"unix_seconds": [1, "2"]}, {"unix_seconds": [True]}],
+)
+def test_parse_sources_rejects_other_shapes(data: Any) -> None:
+    """Anything without a time axis of integers is an error."""
+    with pytest.raises(EcsResponseError):
+        parse_sources(data)
+
+
+# --- EcsClient ------------------------------------------------------------
+
+
+async def test_client_sends_country_and_postal_code(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The postal code goes along when given."""
+    aioclient_mock.get(SIGNAL_URL, json=signal_answer())
+    aioclient_mock.get(SOURCES_URL, json=sources_answer())
+    client = EcsClient(async_get_clientsession(hass))
+
+    await client.get_signal("de")
+    await client.get_signal("de", "10117")
+    sources = await client.get_sources("de")
+
+    urls = [str(call[1]) for call in aioclient_mock.mock_calls]
+    assert urls == [
+        f"{SIGNAL_URL}?country=de",
+        f"{SIGNAL_URL}?country=de&postal_code=10117",
+        f"{SOURCES_URL}?country=de",
+    ]
+    assert sources.intervals
+
+
+@pytest.mark.parametrize(
+    ("header", "expected"), [("30", 30.0), ("-1", None), ("soon", None), (None, None)]
+)
+async def test_client_rate_limit(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    header: str | None,
+    expected: float | None,
+) -> None:
+    """HTTP 429 tells how long to wait, when the header says so in seconds."""
+    headers = {} if header is None else {"Retry-After": header}
+    aioclient_mock.get(SIGNAL_URL, status=429, headers=headers)
+    client = EcsClient(async_get_clientsession(hass))
+    with pytest.raises(EcsRateLimitError) as err:
+        await client.get_signal("de")
+    assert err.value.retry_after == expected
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "error"),
+    [
+        ({"status": 500}, EcsConnectionError),
+        ({"exc": TimeoutError()}, EcsConnectionError),
+        ({"exc": aiohttp.ClientError()}, EcsConnectionError),
+        ({"text": "Internal Server Error"}, EcsResponseError),
+    ],
+)
+async def test_client_errors(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    kwargs: dict[str, Any],
+    error: type[Exception],
+) -> None:
+    """HTTP errors, timeouts and broken answers become client errors."""
+    aioclient_mock.get(SOURCES_URL, **kwargs)
+    client = EcsClient(async_get_clientsession(hass))
+    with pytest.raises(error) as err:
+        await client.get_sources("de")
+    assert "postal_code" not in str(err.value)

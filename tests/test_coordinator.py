@@ -1,0 +1,349 @@
+"""Tests for fetching, merging, keeping and storing the forecast."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+import pytest
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
+
+from custom_components.energy_charts_signal.api import (
+    SIGNAL_URL,
+    SOURCES_URL,
+    Interval,
+    SignalForecast,
+)
+from custom_components.energy_charts_signal.const import CONF_POSTAL_CODE, DOMAIN
+from custom_components.energy_charts_signal.coordinator import (
+    ISSUE_SIGNAL_DEPRECATED,
+    ISSUE_SOURCES_DEPRECATED,
+    CountryData,
+    merge_signal,
+)
+
+from .conftest import (
+    NOW,
+    calls,
+    entity_id,
+    mock_country,
+    point_at,
+    setup_entry,
+    signal_answer,
+    sources_answer,
+)
+from .ha_testing import AiohttpClientMocker, MockConfigEntry, async_fire_time_changed
+
+# --- merge_signal ---------------------------------------------------------
+
+T0 = datetime(2026, 12, 3, 10, 0, tzinfo=UTC)
+Q = timedelta(minutes=15)
+
+
+def _interval(index: int, share: float) -> Interval:
+    start = T0 + index * Q
+    return Interval(start=start, end=start + Q, share=share, signal=0)
+
+
+def _forecast(generated: datetime | None, *items: Interval) -> SignalForecast:
+    return SignalForecast(
+        intervals=items, generated_at=generated, substitute=False, deprecated=False
+    )
+
+
+def test_merge_newer_answer_replaces_values() -> None:
+    """A newer forecast wins; intervals only the old one has are kept."""
+    old = CountryData(intervals=(_interval(0, 10), _interval(1, 11)), generated_at=T0)
+    new = _forecast(T0 + Q, _interval(1, 21), _interval(2, 22))
+    intervals, generated = merge_signal(old, new, T0)
+    assert [item.share for item in intervals] == [10, 21, 22]
+    assert generated == T0 + Q
+
+
+def test_merge_older_answer_only_adds() -> None:
+    """A cached older forecast does not overwrite newer values."""
+    old = CountryData(intervals=(_interval(0, 10), _interval(1, 11)), generated_at=T0)
+    new = _forecast(T0 - Q, _interval(1, 21), _interval(2, 22))
+    intervals, generated = merge_signal(old, new, T0)
+    assert [item.share for item in intervals] == [10, 11, 22]
+    assert generated == T0
+
+
+def test_merge_without_generated_at_keeps_the_known_one() -> None:
+    """An answer without a time counts as newer but does not clear the time."""
+    old = CountryData(intervals=(_interval(0, 10),), generated_at=T0)
+    intervals, generated = merge_signal(old, _forecast(None, _interval(0, 20)), T0)
+    assert [item.share for item in intervals] == [20]
+    assert generated == T0
+
+
+def test_merge_drops_intervals_older_than_a_day() -> None:
+    """Old intervals do not pile up in .storage."""
+    old = CountryData(intervals=(_interval(0, 10),), generated_at=T0)
+    intervals, _ = merge_signal(
+        old, _forecast(T0, _interval(200, 1)), T0 + timedelta(hours=25)
+    )
+    assert [item.share for item in intervals] == [1]
+
+
+# --- updates --------------------------------------------------------------
+
+
+async def _next_update(hass: HomeAssistant, frozen: FrozenDateTimeFactory) -> None:
+    frozen.tick(timedelta(minutes=15))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+async def test_postal_code_is_sent(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The postal code from the options goes along with every signal request."""
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry, options={CONF_POSTAL_CODE: "10117"}
+    )
+    await setup_entry(hass, mock_config_entry)
+    (call,) = calls(mock_api, SIGNAL_URL)
+    assert str(call[1]).endswith("country=de&postal_code=10117")
+    (call,) = calls(mock_api, SOURCES_URL)
+    assert "postal_code" not in str(call[1])
+
+
+async def test_update_failure_keeps_the_forecast(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """While the API is down the kept forecast is shown; warned about once."""
+    await setup_entry(hass, mock_config_entry)
+    share = entity_id(hass, "sensor", "share")
+
+    mock_api.clear_requests()
+    mock_api.get(SIGNAL_URL, status=500)
+    await _next_update(hass, frozen)
+    await _next_update(hass, frozen)
+    now = NOW + timedelta(minutes=30)
+    assert (
+        float(hass.states.get(share).state) == point_at(signal_answer(), now)["share"]
+    )
+    assert caplog.text.count("keeping the previous forecast") == 1
+    coordinator = mock_config_entry.runtime_data.coordinator
+    assert coordinator.using_previous_forecast
+
+    mock_country(mock_api)
+    await _next_update(hass, frozen)
+    assert not coordinator.using_previous_forecast
+    assert "Updates work again" in caplog.text
+
+
+async def test_empty_answer_counts_as_failure(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A country that suddenly sends no data keeps its last forecast."""
+    await setup_entry(hass, mock_config_entry)
+    mock_country(mock_api, signal=signal_answer("uk"))
+    await _next_update(hass, frozen)
+    coordinator = mock_config_entry.runtime_data.coordinator
+    assert coordinator.using_previous_forecast
+    assert hass.states.get(entity_id(hass, "sensor", "share")).state != (
+        STATE_UNAVAILABLE
+    )
+
+
+async def test_failure_after_the_forecast_ends(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Once the kept forecast is over, the entities go unavailable."""
+    await setup_entry(hass, mock_config_entry)
+    mock_api.clear_requests()
+    mock_api.get(SIGNAL_URL, status=429, headers={"Retry-After": "120"})
+    frozen.move_to(datetime(2026, 12, 4, 0, 0, tzinfo=UTC))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    coordinator = mock_config_entry.runtime_data.coordinator
+    assert not coordinator.last_update_success
+    assert hass.states.get(entity_id(hass, "sensor", "share")).state == (
+        STATE_UNAVAILABLE
+    )
+
+
+async def test_sources_failure_keeps_the_signal(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Without solar and wind shares only their sensors are unavailable."""
+    mock_country(aioclient_mock, sources_status=500)
+    await setup_entry(hass, mock_config_entry)
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(entity_id(hass, "sensor", "share")).state != (
+        STATE_UNAVAILABLE
+    )
+    assert hass.states.get(entity_id(hass, "sensor", "solar_share")).state == (
+        STATE_UNAVAILABLE
+    )
+    assert mock_config_entry.runtime_data.coordinator.data.sources_failed
+
+
+async def test_sources_failure_keeps_the_last_shares(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """A failed fetch of the shares keeps the ones fetched before."""
+    await setup_entry(hass, mock_config_entry)
+    solar = entity_id(hass, "sensor", "solar_share")
+    before = hass.states.get(solar).state
+    mock_country(mock_api, sources_status=429)
+    await _next_update(hass, frozen)
+    assert hass.states.get(solar).state != STATE_UNAVAILABLE
+    assert before != STATE_UNAVAILABLE
+
+
+async def test_deprecated_endpoints_raise_a_repair_issue(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """An announced shutdown shows in Repairs and goes away when withdrawn."""
+    signal = signal_answer()
+    signal["deprecated"] = True
+    sources = sources_answer()
+    sources["deprecated"] = True
+    mock_country(mock_api, signal=signal, sources=sources)
+    await setup_entry(hass, mock_config_entry)
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, ISSUE_SIGNAL_DEPRECATED) is not None
+    assert issues.async_get_issue(DOMAIN, ISSUE_SOURCES_DEPRECATED) is not None
+
+    mock_country(mock_api)
+    await _next_update(hass, frozen)
+    assert issues.async_get_issue(DOMAIN, ISSUE_SIGNAL_DEPRECATED) is None
+    assert issues.async_get_issue(DOMAIN, ISSUE_SOURCES_DEPRECATED) is None
+
+
+# --- storage --------------------------------------------------------------
+
+
+async def test_stored_forecast_bridges_an_outage_after_restart(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    hass_storage: dict[str, Any],
+) -> None:
+    """After a restart with the API down the stored forecast is shown."""
+    await setup_entry(hass, mock_config_entry)
+    frozen.tick(timedelta(seconds=11))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    stored = hass_storage[f"{DOMAIN}.{mock_config_entry.entry_id}"]["data"]
+    assert len(stored["intervals"]) == 96
+    assert stored["sources"]
+
+    assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    mock_api.clear_requests()
+    mock_api.get(SIGNAL_URL, status=500)
+    mock_api.get(SOURCES_URL, status=500)
+    await setup_entry(hass, mock_config_entry)
+
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    coordinator = mock_config_entry.runtime_data.coordinator
+    assert coordinator.using_previous_forecast
+    assert coordinator.data.generated_at == datetime.fromisoformat(
+        signal_answer()["generated_at"]
+    )
+    assert hass.states.get(entity_id(hass, "sensor", "solar_share")).state != (
+        STATE_UNAVAILABLE
+    )
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        {"generated_at": None},
+        {"generated_at": None, "substitute": False, "intervals": [{"start": 1}]},
+    ],
+)
+async def test_broken_store_is_ignored(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    hass_storage: dict[str, Any],
+    stored: dict[str, Any],
+) -> None:
+    """An unreadable store does not stop the setup."""
+    hass_storage[f"{DOMAIN}.{mock_config_entry.entry_id}"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": f"{DOMAIN}.{mock_config_entry.entry_id}",
+        "data": stored,
+    }
+    await setup_entry(hass, mock_config_entry)
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+
+
+async def test_store_with_unknown_values_loads(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Missing signal, time and shares are stored and read back as unknown."""
+    start = NOW.replace(minute=0)
+    hass_storage[f"{DOMAIN}.{mock_config_entry.entry_id}"] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": f"{DOMAIN}.{mock_config_entry.entry_id}",
+        "data": {
+            "generated_at": None,
+            "substitute": True,
+            "intervals": [
+                {
+                    "start": start.isoformat(),
+                    "end": (start + timedelta(hours=1)).isoformat(),
+                    "share": 42,
+                    "signal": None,
+                }
+            ],
+            "sources": [
+                {
+                    "start": start.isoformat(),
+                    "end": (start + timedelta(hours=1)).isoformat(),
+                    "solar": 1,
+                    "wind_onshore": None,
+                    "wind_offshore": None,
+                }
+            ],
+        },
+    }
+    aioclient_mock.get(SIGNAL_URL, status=500)
+    aioclient_mock.get(SOURCES_URL, status=500)
+    await setup_entry(hass, mock_config_entry)
+    data = mock_config_entry.runtime_data.coordinator.data
+    assert data.generated_at is None
+    assert data.substitute is True
+    assert data.intervals[0].signal is None
+    assert data.sources[0].solar == 1.0
+    assert hass.states.get(entity_id(hass, "sensor", "signal")).state == "unknown"
