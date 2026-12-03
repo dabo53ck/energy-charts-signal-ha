@@ -71,7 +71,6 @@ SOURCE_SENSORS: tuple[EcsSourceSensorDescription, ...] = (
         value_fn=lambda item: item.wind_offshore,
     ),
 )
-_OFFSHORE = SOURCE_SENSORS[2]
 
 
 def _greenest(intervals: tuple[Interval, ...]) -> Interval | None:
@@ -79,8 +78,12 @@ def _greenest(intervals: tuple[Interval, ...]) -> Interval | None:
     return max(intervals, key=lambda item: item.share, default=None)
 
 
-def _has_offshore(coordinator: EcsCoordinator) -> bool:
-    return any(item.wind_offshore is not None for item in coordinator.data.sources)
+def _has_values(
+    coordinator: EcsCoordinator, description: EcsSourceSensorDescription
+) -> bool:
+    return any(
+        description.value_fn(item) is not None for item in coordinator.data.sources
+    )
 
 
 async def async_setup_entry(
@@ -98,21 +101,29 @@ async def async_setup_entry(
             EcsGreenestSensor(coordinator, "greenest_24h", end_of_next_24h),
             EcsNextGreenSensor(coordinator),
             EcsForecastEndSensor(coordinator),
-            *(
-                EcsSourceSensor(coordinator, description)
-                for description in SOURCE_SENSORS[:2]
-            ),
         ]
     )
-    # Offshore wind only for countries that have it. The shares can be
-    # missing at setup (their endpoint fails more often), so the sensor is
-    # added once they show offshore wind. One registered before is added
-    # right away, so it does not linger as "not provided".
-    registered = er.async_get(hass).async_get_entity_id(
-        "sensor", DOMAIN, f"{coordinator.country}_{_OFFSHORE.key}"
+    # A solar or wind sensor only for a series the country has: the API
+    # sends null for the others (no solar share for Norway, no offshore
+    # wind for most). The shares can also be missing at setup, their
+    # endpoint fails more often, so a sensor is added once its values
+    # arrive. One registered before is added right away, so it does not
+    # linger as "not provided".
+    registry = er.async_get(hass)
+    pending: list[EcsSourceSensorDescription] = []
+    known: list[EcsSourceSensorDescription] = []
+    for description in SOURCE_SENSORS:
+        registered = registry.async_get_entity_id(
+            "sensor", DOMAIN, f"{coordinator.country}_{description.key}"
+        )
+        if registered is not None or _has_values(coordinator, description):
+            known.append(description)
+        else:
+            pending.append(description)
+    async_add_entities(
+        EcsSourceSensor(coordinator, description) for description in known
     )
-    if registered is not None or _has_offshore(coordinator):
-        async_add_entities([EcsSourceSensor(coordinator, _OFFSHORE)])
+    if not pending:
         return
 
     listening: list[Callable[[], None]] = []
@@ -123,16 +134,27 @@ async def async_setup_entry(
             listening.pop()()
 
     @callback
-    def _async_add_offshore() -> None:
-        if _has_offshore(coordinator):
-            _async_stop_listening()
+    def _async_add_arrived() -> None:
+        arrived = [
+            description
+            for description in pending
+            if _has_values(coordinator, description)
+        ]
+        for description in arrived:
+            pending.remove(description)
             _LOGGER.debug(
-                "%s: Offshore wind shares arrived, adding the sensor",
+                "%s: Values for %s arrived, adding the sensor",
                 coordinator.country,
+                description.key,
             )
-            async_add_entities([EcsSourceSensor(coordinator, _OFFSHORE)])
+        if not pending:
+            _async_stop_listening()
+        if arrived:
+            async_add_entities(
+                EcsSourceSensor(coordinator, description) for description in arrived
+            )
 
-    listening.append(coordinator.async_add_listener(_async_add_offshore))
+    listening.append(coordinator.async_add_listener(_async_add_arrived))
     entry.async_on_unload(_async_stop_listening)
 
 

@@ -20,6 +20,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorMode,
     TextSelector,
 )
+from homeassistant.util import dt as dt_util
 
 from .api import EcsClient, EcsConnectionError, EcsError
 from .const import (
@@ -77,7 +78,18 @@ async def _async_test(
     except EcsError:
         _LOGGER.exception("Unexpected answer from the Energy-Charts API")
         return {"base": "unknown"}
-    if not forecast.intervals:
+    # No data at all, or only for the past (some countries arrive late):
+    # the entities would never be available.
+    now = dt_util.utcnow()
+    if not any(item.start <= now < item.end for item in forecast.intervals):
+        last = forecast.intervals[-1].end.isoformat() if forecast.intervals else "none"
+        _LOGGER.debug(
+            "%s: Setup refused, the API has no data for the current time "
+            "(%d intervals, last end: %s)",
+            country,
+            len(forecast.intervals),
+            last,
+        )
         return {CONF_COUNTRY: "no_data"}
     return {}
 

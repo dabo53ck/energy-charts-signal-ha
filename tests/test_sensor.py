@@ -301,6 +301,37 @@ async def test_no_offshore_wind_for_austria(
     )
 
 
+@pytest.mark.parametrize(
+    ("missing", "present"),
+    [
+        # Norway has no solar share, Czechia and Slovakia no onshore wind.
+        ("solar_share", "wind_onshore_share"),
+        ("wind_onshore_share", "solar_share"),
+    ],
+)
+async def test_no_sensor_for_a_series_the_api_does_not_have(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    missing: str,
+    present: str,
+) -> None:
+    """The API sends null for such a series: no sensor that is never available."""
+    sources = sources_answer()
+    sources[missing] = None
+    mock_country(aioclient_mock, sources=sources)
+    await setup_entry(hass, mock_config_entry)
+    registry = er.async_get(hass)
+    assert registry.async_get_entity_id("sensor", DOMAIN, f"de_{missing}") is None
+    assert _state(hass, present) != STATE_UNAVAILABLE
+
+    # Still missing after the next update: nothing is added.
+    await mock_config_entry.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert registry.async_get_entity_id("sensor", DOMAIN, f"de_{missing}") is None
+
+
 async def test_offshore_wind_added_once_known(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
@@ -308,21 +339,22 @@ async def test_offshore_wind_added_once_known(
     mock_config_entry: MockConfigEntry,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Shares missing at setup: the offshore sensor comes with the first data."""
+    """Shares missing at setup: their sensors come with the first data."""
     caplog.set_level(logging.DEBUG)
     mock_country(aioclient_mock, sources_status=500)
     await setup_entry(hass, mock_config_entry)
     registry = er.async_get(hass)
-    assert (
-        registry.async_get_entity_id("sensor", DOMAIN, "de_wind_offshore_share") is None
-    )
+    keys = ("solar_share", "wind_onshore_share", "wind_offshore_share")
+    for key in keys:
+        assert registry.async_get_entity_id("sensor", DOMAIN, f"de_{key}") is None
 
     mock_country(aioclient_mock)
     frozen.tick(timedelta(minutes=15))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
-    assert _state(hass, "wind_offshore_share") != STATE_UNAVAILABLE
-    assert "de: Offshore wind shares arrived, adding the sensor" in caplog.text
+    for key in keys:
+        assert _state(hass, key) != STATE_UNAVAILABLE
+        assert f"de: Values for {key} arrived, adding the sensor" in caplog.text
 
     # Once registered, it is set up again at once, even without shares.
     assert await hass.config_entries.async_unload(mock_config_entry.entry_id)

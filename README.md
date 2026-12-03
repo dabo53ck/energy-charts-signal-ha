@@ -31,10 +31,11 @@ red signal and the solar and wind shares.
   hour, with the forecast as an attribute.
 - **Greenest time** today and in the next 24 hours, and the **next green
   phase** with its length.
-- **Solar and wind shares** (onshore, offshore where a country has it).
+- **Solar and wind shares** (onshore and offshore), each where Energy-Charts
+  has it for the country.
 - **Binary sensors** for automations: *Green now* and *Greenest now*.
-- **No account or token needed.** One entry per country; 28 countries had data at
-  the last check.
+- **No account or token needed.** One entry per country; 27 countries had current
+  data at the last check.
 - Keeps the last forecast across restarts and short outages of the API.
 
 ## Requirements
@@ -96,9 +97,9 @@ them up on the device page before copying the examples below.
 | Greenest time today | timestamp | Start of the interval with the highest share still ahead today. |
 | Greenest time next 24 h | timestamp | The same for the next 24 hours, as far as the forecast reaches. |
 | Next green phase | timestamp | Start of the next green phase that has not begun yet. |
-| Solar share | % | Share of solar power in the load now. |
-| Onshore wind share | % | Share of onshore wind power. |
-| Offshore wind share | % | Share of offshore wind power. Only for countries that have it; appears with the first data. |
+| Solar share | % | Share of solar power in the load now. Not for Norway. |
+| Onshore wind share | % | Share of onshore wind power. Not for Czechia and Slovakia. |
+| Offshore wind share | % | Share of offshore wind power. Only for Belgium, Denmark, France, Germany, the Netherlands, Poland and Portugal. |
 | Green now | on/off | On while the traffic signal is green. |
 | Greenest now | on/off | On when no interval in the next 24 hours has a higher share than now. |
 | Forecast until | timestamp | Diagnostic: end of the forecast. |
@@ -141,25 +142,31 @@ own threshold, use the **Threshold** helper (**Settings → Devices & services
 ### Solar and wind
 
 The shares come from a second endpoint of Energy-Charts with the same
-timeline. After sunset its solar series ends; the integration counts the rest
-of that timeline as 0 % solar. If this
-endpoint fails, the shares keep their last values while those cover the
-current interval; the other entities do not depend on it.
+timeline. A sensor exists only for a series Energy-Charts has for the
+country (see the table above, checked on 3 December 2026), and it appears
+with its first data.
+
+After sunset the solar series ends; the integration counts the rest of that
+timeline as 0 % solar. A wind series can end early as well: Portugal's
+offshore wind covers only the first hours of the day, and the sensor is
+unavailable after that. If the endpoint fails, the shares keep their last
+values while those cover the current interval; the other entities do not
+depend on it.
 
 ### Countries
 
-Checked on 30 November 2026. Energy-Charts can add or change countries at
+Checked on 3 December 2026. Energy-Charts can add or change countries at
 any time.
 
 | Data | Countries |
 |---|---|
 | Every 15 minutes | Austria, Croatia, Czechia, Denmark, Estonia, Finland, France, Germany, Hungary, Italy, Lithuania, Luxembourg, Netherlands, Norway, Poland, Romania, Spain, Sweden |
-| Every hour | Belgium, Bulgaria, Latvia, Montenegro, North Macedonia, Portugal, Slovakia, Slovenia, Switzerland, Greece |
+| Every hour | Belgium, Bulgaria, Greece, Latvia, Montenegro, North Macedonia, Portugal, Slovakia, Switzerland |
+| Only past hours | Slovenia (the values arrive about an hour late, none for the current hour) |
 | No data yet | Bosnia and Herzegovina, Cyprus, Georgia, Ireland, Kosovo, Moldova, Serbia, Ukraine, United Kingdom |
 
-Countries without data are in the list, but setup refuses them until
-Energy-Charts sends data. Solar and wind shares are not available for every
-country (for example Slovenia); those sensors are then unavailable.
+The countries of the last two rows are in the list, but setup refuses them
+until Energy-Charts sends data for the current time.
 
 ## Examples
 
@@ -192,16 +199,18 @@ actions:
 ## Troubleshooting
 
 - **"Energy-Charts has no data for this country at the moment":** the API
-  sends an empty forecast for it. See the country table above; try again
-  later.
+  sends no data for it, or none for the current time. See the country table
+  above; try again later.
 - **Entities unavailable:** the API could not be reached for longer than the
   stored forecast lasts, or its forecast does not cover the current interval
   (some countries end early). Check the log for `energy_charts_signal`.
 - **Log warning "Update failed, keeping the previous forecast":** a fetch
   failed, and the entities show the stored forecast while it covers the
   current interval. The log says "Updates work again" once fetches succeed.
-- **Solar or wind share unavailable:** the second endpoint failed or has no
-  data for that country. The renewable share and the signal are unaffected.
+- **Solar or wind share unavailable or missing:** the second endpoint
+  failed, its series ends before the current interval, or Energy-Charts has
+  no such series for the country. The renewable share and the signal are
+  unaffected.
 - **Repair "Energy-Charts will shut down the … endpoint":** Energy-Charts
   marked an endpoint this integration uses as deprecated. It keeps working
   for at least six months; watch for an update of the integration.
