@@ -15,9 +15,10 @@
 
 Home Assistant integration for the electricity traffic signal of
 [Energy-Charts](https://www.energy-charts.info) by Fraunhofer ISE. For a
-European country, it shows how much of the electricity load comes from
-renewables, now and for the rest of the forecast, with a green, yellow or
-red signal and the solar and wind shares.
+European country, it shows how much of the electricity consumption
+renewables cover, now and for the rest of the forecast, with a green, yellow
+or red signal and the solar and wind shares. Use it to run appliances when
+electricity is greenest.
 
 > [!NOTE]
 > **Not affiliated** with or endorsed by Fraunhofer ISE or Energy-Charts.
@@ -34,8 +35,8 @@ red signal and the solar and wind shares.
 - **Solar and wind shares** (onshore and offshore), each where Energy-Charts
   has it for the country.
 - **Binary sensors** for automations: *Green now* and *Greenest now*.
-- **No account or token needed.** One entry per country; 27 countries had current
-  data at the last check.
+- **No account or token needed.** One entry per country; 27 countries had
+  current data at the last check.
 - Keeps the last forecast across restarts and short outages of the API.
 
 ## Requirements
@@ -83,6 +84,11 @@ and is removed from diagnostics.
 
 ## Entities
 
+Energy-Charts publishes one value per quarter hour, for some countries per
+hour. This README calls such a step an *interval*. The *renewable share* is
+the part of a country's electricity consumption (the load) that renewables
+cover in that interval.
+
 Each entry creates a service device named after the country in the language
 of Home Assistant, such as "Energy-Charts Germany". Entity IDs follow that
 name, for example `sensor.energy_charts_germany_renewable_share`. In another
@@ -92,17 +98,22 @@ them up on the device page before copying the examples below.
 
 | Entity | Unit | Description |
 |---|---|---|
-| Renewable share | % | Share of renewables in the electricity load now. Can exceed 100 % when a country produces more renewable power than it uses. |
-| Traffic signal | | `green`, `yellow`, `red`, or `grid_congestion` (red because of a grid bottleneck). |
-| Greenest time today | timestamp | Start of the interval with the highest share still ahead today. |
+| Renewable share | % | Renewable share of the current interval. Can exceed 100 % when a country produces more renewable power than it uses. |
+| Traffic signal | | Signal of the current interval: `green`, `yellow`, `red` or `grid_congestion`. See [What the traffic signal means](#what-the-traffic-signal-means). |
+| Greenest time today | timestamp | When the interval with the highest share still ahead today starts. |
 | Greenest time next 24 h | timestamp | The same for the next 24 hours, as far as the forecast reaches. |
-| Next green phase | timestamp | Start of the next green phase that has not begun yet. |
-| Solar share | % | Share of solar power in the load now. Not for Norway. |
-| Onshore wind share | % | Share of onshore wind power. Not for Czechia and Slovakia. |
-| Offshore wind share | % | Share of offshore wind power. Only for Belgium, Denmark, France, Germany, the Netherlands, Poland and Portugal. |
+| Next green phase | timestamp | When the signal next turns green. While it is green, this is the phase after the current one. |
+| Solar share | % | Part of the consumption that solar power covers in the current interval. Not available for Norway. |
+| Onshore wind share | % | The same for wind power on land. Not available for Czechia and Slovakia. |
+| Offshore wind share | % | The same for wind power at sea. Only available for Belgium, Denmark, France, Germany, the Netherlands, Poland and Portugal. |
 | Green now | on/off | On while the traffic signal is green. |
-| Greenest now | on/off | On when no interval in the next 24 hours has a higher share than now. |
+| Greenest now | on/off | On when no interval of the next 24 hours has a higher share than the current one. |
 | Forecast until | timestamp | Diagnostic: end of the forecast. |
+
+Home Assistant shows the timestamp sensors as a time or as "in 3 hours". A
+sensor is *unknown* when it has nothing to show: *Next green phase* while the
+forecast has no green phase, the *Greenest time* sensors and *Greenest now*
+in the last interval of the forecast.
 
 Useful attributes:
 
@@ -112,7 +123,8 @@ Useful attributes:
 | Renewable share | `generated_at`, `substitute` | When Energy-Charts made the forecast; `true` if it filled gaps with values from past years. |
 | Traffic signal | `code` | The raw code of the API: `-1`, `0`, `1` or `2`. |
 | Greenest time … | `share`, `signal`, `end` | Values of that interval. |
-| Greenest time … | `window_end`, `window_complete` | End of the window: midnight, or 24 hours after the start of the current quarter hour. `false` if the forecast ends before it, so a greener time may still come. |
+| Greenest time … | `window_end` | Until when the sensor looked: midnight, or 24 hours after the start of the current quarter hour. |
+| Greenest time … | `window_complete` | `true` when the forecast covers that whole time. `false` when it ends earlier; a greener time can then still show up once the forecast grows. |
 | Next green phase | `end`, `duration_minutes` | End and length of the phase. |
 | Solar, wind shares | `forecast` | List of `{start, share}`. Not recorded. |
 | Green now | `until` | End of the current green phase. |
@@ -132,26 +144,60 @@ time next 24 h* only covers the rest of today (`window_complete: false`).
 
 ### What the traffic signal means
 
+| State | Meaning |
+|---|---|
+| `green` | High renewable share for this country |
+| `yellow` | Average share |
+| `red` | Low share |
+| `grid_congestion` | Red because the grid is congested |
+
 Energy-Charts sets the signal per country and relative to what is usual
-there: green means a high renewable share for that country, yellow an
-average one, red a low one. A green in Norway and a green in Germany do not
-mean the same share, and the bands of yellow and red can overlap. For your
-own threshold, use the **Threshold** helper (**Settings → Devices & services
-→ Helpers → Create helper → Threshold**) on the *Renewable share* sensor.
+there, so the same share can be green in one country and red in another. On
+3 December 2026, a share of 47 % was red in Croatia while 22 % was green in
+Hungary. The bands of yellow and red can also overlap.
+
+For a threshold of your own, use the **Threshold** helper (**Settings →
+Devices & services → Helpers → Create helper → Threshold**) on the
+*Renewable share* sensor.
+
+### Green now or Greenest now?
+
+The two binary sensors answer different questions.
+
+| | Green now | Greenest now |
+|---|---|---|
+| On when | the traffic signal is green | no interval of the next 24 hours has a higher share than the current one |
+| Compares with | what is usual for the country (set by Energy-Charts) | the forecast for the next 24 hours |
+| Question | Is electricity unusually green right now? | Would waiting get me greener electricity? |
+
+They often differ. On a day with a red signal throughout, *Green now* stays
+off, and *Greenest now* still turns on for the best interval of that day. On
+a green day, *Green now* is on for hours while *Greenest now* waits for the
+peak.
+
+Use *Green now* for things that can run whenever electricity is green, such
+as heating water. Use *Greenest now* for something that has to run today
+anyway, so it runs at the best time still ahead.
+
+*Greenest now* only knows the forecast. While the forecast ends at midnight,
+it compares with the rest of today. Several intervals can share the highest
+value; it is then on in each of them.
 
 ### Solar and wind
 
-The shares come from a second endpoint of Energy-Charts with the same
-timeline. A sensor exists only for a series Energy-Charts has for the
-country (see the table above, checked on 3 December 2026), and it appears
-with its first data.
+The solar and wind shares are parts of the renewable share; the rest comes
+from other renewables such as hydro and biomass. A sensor exists only where
+Energy-Charts has the data for the country (see the table above, checked on
+3 December 2026), and it appears with its first data.
 
-After sunset the solar series ends; the integration counts the rest of that
-timeline as 0 % solar. A wind series can end early as well: Portugal's
-offshore wind covers only the first hours of the day, and the sensor is
-unavailable after that. If the endpoint fails, the shares keep their last
-values while those cover the current interval; the other entities do not
-depend on it.
+The integration fetches these shares separately from the signal. If that
+fetch fails, the shares keep their last values while those cover the current
+interval; the other entities do not depend on it.
+
+Energy-Charts ends the solar data after sunset; the integration shows 0 %
+for the rest of the day. Wind data can end early as well: Portugal's offshore
+wind covers only the first hours of the day, and the sensor is unavailable
+after that.
 
 ### Countries
 
@@ -170,6 +216,9 @@ until Energy-Charts sends data for the current time.
 
 ## Examples
 
+The entity IDs are those of an English Home Assistant with the entry
+"Energy-Charts Germany"; replace them with yours.
+
 Start the dishwasher when the signal turns green:
 
 ```yaml
@@ -183,9 +232,37 @@ actions:
       entity_id: switch.dishwasher
 ```
 
-Show the greenest time in a notification:
+Run the washing machine at the best time still ahead, once it is loaded
+(`input_boolean.washing_machine_loaded` is a toggle helper you create):
 
 ```yaml
+triggers:
+  - trigger: state
+    entity_id:
+      - binary_sensor.energy_charts_germany_greenest_now
+      - input_boolean.washing_machine_loaded
+    to: "on"
+conditions:
+  - condition: state
+    entity_id:
+      - binary_sensor.energy_charts_germany_greenest_now
+      - input_boolean.washing_machine_loaded
+    state: "on"
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.washing_machine
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.washing_machine_loaded
+```
+
+Send the greenest time of the day every morning:
+
+```yaml
+triggers:
+  - trigger: time
+    at: "07:00:00"
 actions:
   - action: notify.notify
     data:
@@ -196,6 +273,24 @@ actions:
         {{ state_attr('sensor.energy_charts_germany_greenest_time_today', 'share') }} %
 ```
 
+## What's next
+
+Planned, without a date:
+
+- **Dashboard card.** A card that comes with the integration: the traffic
+  signal, the current share, and the next hours as bars in the colours of
+  the signal, with the greenest time marked. Until then, the entities work
+  with the built-in cards.
+- **Local signal by postal code.** Energy-Charts has reserved the postal
+  code for a future local-grid signal. The integration already sends the
+  optional postal code, so this needs no update once Energy-Charts uses it.
+- **Solar and wind from the newer API.** The solar and wind shares come
+  from the older version of the Energy-Charts API, because the newer one
+  does not answer for them yet. The integration will switch once it does.
+
+Ideas are welcome as a
+[feature request](https://github.com/dabo53ck/energy-charts-signal-ha/issues/new/choose).
+
 ## Troubleshooting
 
 - **"Energy-Charts has no data for this country at the moment":** the API
@@ -204,13 +299,16 @@ actions:
 - **Entities unavailable:** the API could not be reached for longer than the
   stored forecast lasts, or its forecast does not cover the current interval
   (some countries end early). Check the log for `energy_charts_signal`.
+- **Next green phase is unknown, Green now never turns on:** the forecast
+  has no green phase. The signal can stay red or yellow for a whole day or
+  longer. *Greenest now* and the *Greenest time* sensors still work.
 - **Log warning "Update failed, keeping the previous forecast":** a fetch
   failed, and the entities show the stored forecast while it covers the
   current interval. The log says "Updates work again" once fetches succeed.
-- **Solar or wind share unavailable or missing:** the second endpoint
-  failed, its series ends before the current interval, or Energy-Charts has
-  no such series for the country. The renewable share and the signal are
-  unaffected.
+- **Solar or wind share unavailable or missing:** the separate fetch of
+  these shares failed, their data ends before the current interval, or
+  Energy-Charts has no such data for the country. The renewable share and
+  the signal are unaffected.
 - **Repair "Energy-Charts will shut down the … endpoint":** Energy-Charts
   marked an endpoint this integration uses as deprecated. It keeps working
   for at least six months; watch for an update of the integration.
