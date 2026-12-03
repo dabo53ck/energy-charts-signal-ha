@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="custom_components/energy_charts_signal/brand/dark_logo.png">
+    <img src="custom_components/energy_charts_signal/brand/logo.png" alt="Energy-Charts Signal" height="96">
+  </picture>
+</p>
+
 # Energy-Charts Signal
 
 [![Release](https://img.shields.io/github/v/release/dabo53ck/energy-charts-signal-ha?label=release)](https://github.com/dabo53ck/energy-charts-signal-ha/releases)
