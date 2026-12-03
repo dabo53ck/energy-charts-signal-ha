@@ -20,12 +20,16 @@ and ``Retry-After``. The data is licensed CC BY 4.0, attribution
 from __future__ import annotations
 
 import itertools
+import logging
+import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import aiohttp
+
+_LOGGER = logging.getLogger(__name__)
 
 BASE_URL = "https://api.energy-charts.info"
 SIGNAL_URL = f"{BASE_URL}/v2/signal"
@@ -275,11 +279,21 @@ class EcsClient:
         return parse_sources(await self._get(SOURCES_URL, {"country": country}))
 
     async def _get(self, url: str, params: dict[str, str]) -> Any:
-        # Error texts name the bare URL: the parameters hold the postal code.
+        # Error texts and the log name the bare URL: the parameters hold the
+        # postal code.
+        started = time.monotonic()
         try:
             async with self._session.get(
                 url, params=params, timeout=self._timeout
             ) as response:
+                _LOGGER.debug(
+                    "%s: GET %s answered HTTP %s in %.2f s (postal code sent: %s)",
+                    params["country"],
+                    url,
+                    response.status,
+                    time.monotonic() - started,
+                    "yes" if "postal_code" in params else "no",
+                )
                 if response.status == 429:
                     raise EcsRateLimitError(
                         url, _retry_after(response.headers.get("Retry-After"))

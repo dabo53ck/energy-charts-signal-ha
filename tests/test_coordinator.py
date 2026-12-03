@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -146,6 +147,106 @@ async def test_update_failure_keeps_the_forecast(
     assert "Updates work again" in caplog.text
 
 
+def _own_log(caplog: pytest.LogCaptureFixture) -> str:
+    """Everything the integration logged, tracebacks included."""
+    return "\n".join(
+        caplog.handler.format(record)
+        for record in caplog.records
+        if record.name.startswith(f"custom_components.{DOMAIN}")
+    )
+
+
+async def test_debug_log_tells_what_was_fetched_without_the_postal_code(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Each line names the country; the postal code never appears."""
+    caplog.set_level(logging.DEBUG)
+    mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        mock_config_entry, options={CONF_POSTAL_CODE: "10117"}
+    )
+    await setup_entry(hass, mock_config_entry)
+    log = _own_log(caplog)
+    assert f"de: GET {SIGNAL_URL} answered HTTP 200 in" in log
+    assert "(postal code sent: yes)" in log
+    assert (
+        "de: Signal generated at 2026-12-03T16:55:28+01:00: 96 intervals of "
+        "15 min from 2026-12-02T23:00:00+00:00 to 2026-12-03T23:00:00+00:00, "
+        "substitute values: no"
+    ) in log
+    assert "de: Solar and wind shares: 96 intervals up to" in log
+    assert "de: The forecast now covers 2026-12-02T23:00:00+00:00 to" in log
+
+    # An outage, a rate limit while the forecast lasts, and the recovery.
+    mock_api.clear_requests()
+    mock_api.get(SIGNAL_URL, exc=TimeoutError())
+    await _next_update(hass, frozen)
+    mock_api.clear_requests()
+    mock_api.get(SIGNAL_URL, status=429, headers={"Retry-After": "30"})
+    await _next_update(hass, frozen)
+    mock_country(mock_api, sources_status=500)
+    await _next_update(hass, frozen)
+    log = _own_log(caplog)
+    assert "de: Update failed, keeping the previous forecast" in log
+    assert (
+        f"de: Update still failing: GET {SIGNAL_URL} answered HTTP 429 "
+        "(retry after 30.0)"
+    ) in log
+    assert "de: Updates work again" in log
+    assert "de: Could not fetch the solar and wind shares" in log
+    assert "10117" not in log
+    assert "postal_code" not in log
+
+
+async def test_older_answer_is_logged(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The API at times sends an older forecast than the one already known."""
+    caplog.set_level(logging.DEBUG)
+    await setup_entry(hass, mock_config_entry)
+    assert "older than" not in caplog.text
+
+    older = signal_answer()
+    older["generated_at"] = "2026-12-03T16:40:00+01:00"
+    mock_country(mock_api, signal=older)
+    await _next_update(hass, frozen)
+    assert (
+        "de: This answer is older than the forecast already known "
+        "(generated at 2026-12-03T16:55:28+01:00); it only fills gaps"
+    ) in caplog.text
+
+
+async def test_missing_current_interval_is_logged(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The log says why the entities are unavailable after a good fetch."""
+    caplog.set_level(logging.DEBUG)
+    data = signal_answer()
+    # 12:00 local, the interval running at NOW, is interval 48.
+    del data["data"][48]
+    mock_country(aioclient_mock, signal=data)
+    await setup_entry(hass, mock_config_entry)
+    assert hass.states.get(entity_id(hass, "sensor", "share")).state == (
+        STATE_UNAVAILABLE
+    )
+    assert (
+        "de: The forecast does not cover the current interval, "
+        "the entities are unavailable"
+    ) in caplog.text
+
+
 async def test_empty_answer_counts_as_failure(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
@@ -250,8 +351,10 @@ async def test_stored_forecast_bridges_an_outage_after_restart(
     mock_api: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
     hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """After a restart with the API down the stored forecast is shown."""
+    caplog.set_level(logging.DEBUG)
     await setup_entry(hass, mock_config_entry)
     frozen.tick(timedelta(seconds=11))
     async_fire_time_changed(hass)
@@ -267,6 +370,9 @@ async def test_stored_forecast_bridges_an_outage_after_restart(
     await setup_entry(hass, mock_config_entry)
 
     assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert "de: Loaded the stored forecast up to 2026-12-03T23:00:00+00:00" in (
+        caplog.text
+    )
     coordinator = mock_config_entry.runtime_data.coordinator
     assert coordinator.using_previous_forecast
     assert coordinator.data.generated_at == datetime.fromisoformat(
@@ -291,8 +397,10 @@ async def test_broken_store_is_ignored(
     mock_config_entry: MockConfigEntry,
     hass_storage: dict[str, Any],
     stored: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """An unreadable store does not stop the setup."""
+    caplog.set_level(logging.DEBUG)
     hass_storage[f"{DOMAIN}.{mock_config_entry.entry_id}"] = {
         "version": 1,
         "minor_version": 1,
@@ -301,6 +409,7 @@ async def test_broken_store_is_ignored(
     }
     await setup_entry(hass, mock_config_entry)
     assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert "de: Ignoring the stored forecast" in caplog.text
 
 
 async def test_store_with_unknown_values_loads(

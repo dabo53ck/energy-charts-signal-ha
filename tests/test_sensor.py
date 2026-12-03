@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
@@ -304,8 +306,10 @@ async def test_offshore_wind_added_once_known(
     frozen: FrozenDateTimeFactory,
     aioclient_mock: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Shares missing at setup: the offshore sensor comes with the first data."""
+    caplog.set_level(logging.DEBUG)
     mock_country(aioclient_mock, sources_status=500)
     await setup_entry(hass, mock_config_entry)
     registry = er.async_get(hass)
@@ -318,6 +322,7 @@ async def test_offshore_wind_added_once_known(
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert _state(hass, "wind_offshore_share") != STATE_UNAVAILABLE
+    assert "de: Offshore wind shares arrived, adding the sensor" in caplog.text
 
     # Once registered, it is set up again at once, even without shares.
     assert await hass.config_entries.async_unload(mock_config_entry.entry_id)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -15,6 +16,7 @@ from custom_components.energy_charts_signal.api import (
     SOURCES_URL,
     EcsClient,
     EcsConnectionError,
+    EcsError,
     EcsRateLimitError,
     EcsResponseError,
     parse_signal,
@@ -242,3 +244,57 @@ async def test_client_errors(
     with pytest.raises(error) as err:
         await client.get_sources("de")
     assert "postal_code" not in str(err.value)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"json": "the German answer"},
+        {"json": {"unexpected": True}},
+        {"text": "Internal Server Error"},
+        {"status": 500},
+        {"status": 429, "headers": {"Retry-After": "30"}},
+        {"exc": TimeoutError()},
+        # aiohttp names the full URL in some of its errors.
+        {"exc": aiohttp.ClientError(f"{SIGNAL_URL}?country=de&postal_code=10117")},
+    ],
+)
+async def test_client_never_names_the_postal_code(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    caplog: pytest.LogCaptureFixture,
+    kwargs: dict[str, Any],
+) -> None:
+    """Neither an error nor the debug log contains the postal code."""
+    caplog.set_level(logging.DEBUG)
+    if kwargs.get("json") == "the German answer":
+        kwargs = {"json": signal_answer()}
+    aioclient_mock.get(SIGNAL_URL, **kwargs)
+    client = EcsClient(async_get_clientsession(hass))
+    try:
+        await client.get_signal("de", "10117")
+    except EcsError as err:
+        assert "10117" not in str(err)
+    assert "10117" not in caplog.text
+    if "exc" not in kwargs:
+        status = kwargs.get("status", 200)
+        assert f"de: GET {SIGNAL_URL} answered HTTP {status} in" in caplog.text, (
+            caplog.text
+        )
+        assert "(postal code sent: yes)" in caplog.text
+
+
+async def test_client_logs_requests_without_a_postal_code(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The debug log says for each request whether a postal code went along."""
+    caplog.set_level(logging.DEBUG)
+    aioclient_mock.get(SIGNAL_URL, json=signal_answer("at"))
+    aioclient_mock.get(SOURCES_URL, json=sources_answer("at"))
+    client = EcsClient(async_get_clientsession(hass))
+    await client.get_signal("at")
+    await client.get_sources("at")
+    assert caplog.text.count("(postal code sent: no)") == 2
+    assert f"at: GET {SOURCES_URL} answered HTTP 200 in" in caplog.text
