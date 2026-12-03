@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -36,6 +37,8 @@ from .entity import (
     green_run_end,
     local_iso,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 PARALLEL_UPDATES = 0
 
@@ -123,6 +126,10 @@ async def async_setup_entry(
     def _async_add_offshore() -> None:
         if _has_offshore(coordinator):
             _async_stop_listening()
+            _LOGGER.debug(
+                "%s: Offshore wind shares arrived, adding the sensor",
+                coordinator.country,
+            )
             async_add_entities([EcsSourceSensor(coordinator, _OFFSHORE)])
 
     listening.append(coordinator.async_add_listener(_async_add_offshore))

@@ -41,6 +41,11 @@ ISSUE_SIGNAL_DEPRECATED = "signal_deprecated"
 ISSUE_SOURCES_DEPRECATED = "sources_deprecated"
 
 
+def _iso(value: datetime | None) -> str:
+    """A time for the log."""
+    return "unknown" if value is None else value.isoformat()
+
+
 def storage_key(entry_id: str) -> str:
     """The .storage key of the forecast of one config entry."""
     return f"{DOMAIN}.{entry_id}"
@@ -264,9 +269,13 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
         try:
             self.data = _from_stored(stored)
         except (KeyError, TypeError, ValueError) as err:
-            _LOGGER.debug("Ignoring the stored forecast: %r", err)
+            _LOGGER.debug("%s: Ignoring the stored forecast: %r", self.country, err)
             return
-        _LOGGER.debug("Loaded the stored forecast up to %s", self.data.forecast_end)
+        _LOGGER.debug(
+            "%s: Loaded the stored forecast up to %s",
+            self.country,
+            _iso(self.data.forecast_end),
+        )
 
     async def _async_update_data(self) -> CountryData:
         now = dt_util.utcnow()
@@ -278,9 +287,33 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
         except EcsError as err:
             return self._keep_or_fail(old, now, err)
         if self._failing:
-            _LOGGER.info("Updates work again")
+            _LOGGER.info("%s: Updates work again", self.country)
             self._failing = False
         self._set_deprecated_issue(ISSUE_SIGNAL_DEPRECATED, signal.deprecated)
+        first, last = signal.intervals[0], signal.intervals[-1]
+        _LOGGER.debug(
+            "%s: Signal generated at %s: %d intervals of %d min from %s to %s, "
+            "substitute values: %s",
+            self.country,
+            _iso(signal.generated_at),
+            len(signal.intervals),
+            (first.end - first.start) // timedelta(minutes=1),
+            _iso(first.start),
+            _iso(last.end),
+            "yes" if signal.substitute else "no",
+        )
+        if (
+            old.generated_at is not None
+            and signal.generated_at is not None
+            and signal.generated_at < old.generated_at
+        ):
+            # The API is cached in several places: answers are not in order.
+            _LOGGER.debug(
+                "%s: This answer is older than the forecast already known "
+                "(generated at %s); it only fills gaps",
+                self.country,
+                _iso(old.generated_at),
+            )
         intervals, generated_at = merge_signal(old, signal, now)
         sources, sources_failed = await self._async_update_sources(old, now)
         data = CountryData(
@@ -291,11 +324,17 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
             sources_failed=sources_failed,
         )
         _LOGGER.debug(
-            "Fetched the forecast generated at %s (now up to %s, %d source intervals)",
-            signal.generated_at,
-            data.forecast_end,
-            len(sources),
+            "%s: The forecast now covers %s to %s",
+            self.country,
+            _iso(intervals[0].start),
+            _iso(data.forecast_end),
         )
+        if data.interval_at(now) is None:
+            _LOGGER.debug(
+                "%s: The forecast does not cover the current interval, "
+                "the entities are unavailable",
+                self.country,
+            )
         self._store.async_delay_save(lambda: _to_stored(data), STORAGE_SAVE_DELAY)
         return data
 
@@ -311,9 +350,20 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
         try:
             sources = await self._client.get_sources(self.country)
         except EcsError as err:
-            _LOGGER.debug("Could not fetch the solar and wind shares: %s", err)
+            _LOGGER.debug(
+                "%s: Could not fetch the solar and wind shares, keeping the last "
+                "ones: %s",
+                self.country,
+                err,
+            )
             return _recent(old.sources, now), True
         self._set_deprecated_issue(ISSUE_SOURCES_DEPRECATED, sources.deprecated)
+        _LOGGER.debug(
+            "%s: Solar and wind shares: %d intervals up to %s",
+            self.country,
+            len(sources.intervals),
+            _iso(sources.intervals[-1].end if sources.intervals else None),
+        )
         return merge_sources(old.sources, sources, now), False
 
     def _keep_or_fail(
@@ -322,7 +372,13 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
         """Keep showing the last forecast while it covers the current interval."""
         if old.interval_at(now) is not None:
             if not self._failing:
-                _LOGGER.warning("Update failed, keeping the previous forecast: %s", err)
+                _LOGGER.warning(
+                    "%s: Update failed, keeping the previous forecast: %s",
+                    self.country,
+                    err,
+                )
+            else:
+                _LOGGER.debug("%s: Update still failing: %s", self.country, err)
             self._failing = True
             return old
         retry_after = err.retry_after if isinstance(err, EcsRateLimitError) else None

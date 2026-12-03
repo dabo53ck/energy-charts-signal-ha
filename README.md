@@ -209,7 +209,10 @@ actions:
   The postal code is removed from the file.
 - **Debug logging:** enable it on the integration entry, or add
   `custom_components.energy_charts_signal: debug` under `logger:` → `logs:`
-  in `configuration.yaml`. The log never contains the postal code.
+  in `configuration.yaml`. The log shows each request with its HTTP status
+  and duration, what the answer covered, and why values were kept or are
+  unavailable. Each line names the country. The postal code never appears,
+  only whether one was sent, so the log can be shared as it is.
 
 ## Known limitations
 
