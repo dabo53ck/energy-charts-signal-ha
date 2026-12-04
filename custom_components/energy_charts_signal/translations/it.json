@@ -1,0 +1,232 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energy-Charts Signal",
+        "description": "Quota di rinnovabili sul consumo di elettricità e semaforo di un paese, da Energy-Charts (Fraunhofer ISE). Dati con licenza CC BY 4.0.",
+        "data": {
+          "country": "Paese",
+          "postal_code": "Codice postale (facoltativo)"
+        },
+        "data_description": {
+          "country": "I valori valgono per l'intero paese.",
+          "postal_code": "Energy-Charts non lo utilizza ancora. Viene inviato con ogni richiesta e avrà effetto quando Energy-Charts terrà conto della rete locale."
+        }
+      }
+    },
+    "error": {
+      "no_data": "Al momento Energy-Charts non ha dati per questo paese. Scegli un altro paese o riprova più tardi.",
+      "invalid_postal_code": "Inserisci un codice postale da 2 a 10 lettere, cifre, spazi o trattini.",
+      "cannot_connect": "Impossibile raggiungere l'API di Energy-Charts. Riprova più tardi.",
+      "unknown": "Risposta inattesa dall'API, consulta il registro."
+    },
+    "abort": {
+      "already_configured": "Questo paese è già configurato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Codice postale",
+        "data": {
+          "postal_code": "Codice postale (facoltativo)"
+        },
+        "data_description": {
+          "postal_code": "Energy-Charts non lo utilizza ancora. Lascia vuoto per rimuoverlo."
+        }
+      }
+    },
+    "error": {
+      "invalid_postal_code": "Inserisci un codice postale da 2 a 10 lettere, cifre, spazi o trattini."
+    }
+  },
+  "selector": {
+    "country": {
+      "options": {
+        "at": "Austria",
+        "ba": "Bosnia ed Erzegovina",
+        "be": "Belgio",
+        "bg": "Bulgaria",
+        "ch": "Svizzera",
+        "cy": "Cipro",
+        "cz": "Cechia",
+        "de": "Germania",
+        "dk": "Danimarca",
+        "ee": "Estonia",
+        "es": "Spagna",
+        "fi": "Finlandia",
+        "fr": "Francia",
+        "ge": "Georgia",
+        "gr": "Grecia",
+        "hr": "Croazia",
+        "hu": "Ungheria",
+        "ie": "Irlanda",
+        "it": "Italia",
+        "lt": "Lituania",
+        "lu": "Lussemburgo",
+        "lv": "Lettonia",
+        "md": "Moldavia",
+        "me": "Montenegro",
+        "mk": "Macedonia del Nord",
+        "nl": "Paesi Bassi",
+        "no": "Norvegia",
+        "pl": "Polonia",
+        "pt": "Portogallo",
+        "ro": "Romania",
+        "rs": "Serbia",
+        "se": "Svezia",
+        "si": "Slovenia",
+        "sk": "Slovacchia",
+        "ua": "Ucraina",
+        "uk": "Regno Unito",
+        "xk": "Kosovo"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "green_now": {
+        "name": "Verde ora",
+        "state_attributes": {
+          "until": {
+            "name": "Fino a"
+          }
+        }
+      },
+      "greenest_now": {
+        "name": "Ora il più verde",
+        "state_attributes": {
+          "share": {
+            "name": "Quota"
+          },
+          "best_share_24h": {
+            "name": "Quota migliore prossime 24 h"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "share": {
+        "name": "Quota rinnovabile",
+        "state_attributes": {
+          "forecast": {
+            "name": "Previsione"
+          },
+          "generated_at": {
+            "name": "Generato alle"
+          },
+          "substitute": {
+            "name": "Valori sostitutivi"
+          }
+        }
+      },
+      "signal": {
+        "name": "Semaforo",
+        "state": {
+          "green": "Verde",
+          "yellow": "Giallo",
+          "red": "Rosso",
+          "grid_congestion": "Rosso (congestione di rete)"
+        },
+        "state_attributes": {
+          "code": {
+            "name": "Codice"
+          }
+        }
+      },
+      "greenest_today": {
+        "name": "Momento più verde oggi",
+        "state_attributes": {
+          "share": {
+            "name": "Quota"
+          },
+          "signal": {
+            "name": "Segnale"
+          },
+          "end": {
+            "name": "Fine"
+          },
+          "window_end": {
+            "name": "Fine della finestra"
+          },
+          "window_complete": {
+            "name": "Finestra completa"
+          }
+        }
+      },
+      "greenest_24h": {
+        "name": "Momento più verde prossime 24 h",
+        "state_attributes": {
+          "share": {
+            "name": "Quota"
+          },
+          "signal": {
+            "name": "Segnale"
+          },
+          "end": {
+            "name": "Fine"
+          },
+          "window_end": {
+            "name": "Fine della finestra"
+          },
+          "window_complete": {
+            "name": "Finestra completa"
+          }
+        }
+      },
+      "next_green": {
+        "name": "Prossima fase verde",
+        "state_attributes": {
+          "end": {
+            "name": "Fine"
+          },
+          "duration_minutes": {
+            "name": "Durata (minuti)"
+          }
+        }
+      },
+      "forecast_end": {
+        "name": "Previsione fino a",
+        "state_attributes": {
+          "generated_at": {
+            "name": "Generato alle"
+          }
+        }
+      },
+      "solar_share": {
+        "name": "Quota solare",
+        "state_attributes": {
+          "forecast": {
+            "name": "Previsione"
+          }
+        }
+      },
+      "wind_onshore_share": {
+        "name": "Quota eolico a terra",
+        "state_attributes": {
+          "forecast": {
+            "name": "Previsione"
+          }
+        }
+      },
+      "wind_offshore_share": {
+        "name": "Quota eolico in mare",
+        "state_attributes": {
+          "forecast": {
+            "name": "Previsione"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "signal_deprecated": {
+      "title": "Energy-Charts disattiverà l'endpoint del segnale",
+      "description": "L'API di Energy-Charts contrassegna come deprecato l'endpoint del segnale usato da questa integrazione. Continuerà a funzionare per almeno sei mesi. Tieni d'occhio gli aggiornamenti dell'integrazione."
+    },
+    "sources_deprecated": {
+      "title": "Energy-Charts disattiverà l'endpoint di solare ed eolico",
+      "description": "L'API di Energy-Charts contrassegna come deprecato l'endpoint delle quote di solare ed eolico. Continuerà a funzionare per almeno sei mesi. Tieni d'occhio gli aggiornamenti dell'integrazione."
+    }
+  }
+}

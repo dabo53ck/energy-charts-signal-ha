@@ -1,0 +1,232 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energy-Charts Signal",
+        "description": "Part des énergies renouvelables dans la consommation d'électricité et feu tricolore d'un pays, par Energy-Charts (Fraunhofer ISE). Données sous licence CC BY 4.0.",
+        "data": {
+          "country": "Pays",
+          "postal_code": "Code postal (facultatif)"
+        },
+        "data_description": {
+          "country": "Les valeurs s'appliquent à l'ensemble du pays.",
+          "postal_code": "Energy-Charts ne l'utilise pas encore. Il est envoyé avec chaque requête et prendra effet dès qu'Energy-Charts tiendra compte du réseau local."
+        }
+      }
+    },
+    "error": {
+      "no_data": "Energy-Charts n'a actuellement aucune donnée pour ce pays. Choisissez un autre pays ou réessayez plus tard.",
+      "invalid_postal_code": "Saisissez un code postal de 2 à 10 lettres, chiffres, espaces ou tirets.",
+      "cannot_connect": "Impossible de joindre l'API d'Energy-Charts. Réessayez plus tard.",
+      "unknown": "Réponse inattendue de l'API, consultez le journal."
+    },
+    "abort": {
+      "already_configured": "Ce pays est déjà configuré."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Code postal",
+        "data": {
+          "postal_code": "Code postal (facultatif)"
+        },
+        "data_description": {
+          "postal_code": "Energy-Charts ne l'utilise pas encore. Laissez le champ vide pour le supprimer."
+        }
+      }
+    },
+    "error": {
+      "invalid_postal_code": "Saisissez un code postal de 2 à 10 lettres, chiffres, espaces ou tirets."
+    }
+  },
+  "selector": {
+    "country": {
+      "options": {
+        "at": "Autriche",
+        "ba": "Bosnie-Herzégovine",
+        "be": "Belgique",
+        "bg": "Bulgarie",
+        "ch": "Suisse",
+        "cy": "Chypre",
+        "cz": "Tchéquie",
+        "de": "Allemagne",
+        "dk": "Danemark",
+        "ee": "Estonie",
+        "es": "Espagne",
+        "fi": "Finlande",
+        "fr": "France",
+        "ge": "Géorgie",
+        "gr": "Grèce",
+        "hr": "Croatie",
+        "hu": "Hongrie",
+        "ie": "Irlande",
+        "it": "Italie",
+        "lt": "Lituanie",
+        "lu": "Luxembourg",
+        "lv": "Lettonie",
+        "md": "Moldavie",
+        "me": "Monténégro",
+        "mk": "Macédoine du Nord",
+        "nl": "Pays-Bas",
+        "no": "Norvège",
+        "pl": "Pologne",
+        "pt": "Portugal",
+        "ro": "Roumanie",
+        "rs": "Serbie",
+        "se": "Suède",
+        "si": "Slovénie",
+        "sk": "Slovaquie",
+        "ua": "Ukraine",
+        "uk": "Royaume-Uni",
+        "xk": "Kosovo"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "green_now": {
+        "name": "Vert en ce moment",
+        "state_attributes": {
+          "until": {
+            "name": "Jusqu'à"
+          }
+        }
+      },
+      "greenest_now": {
+        "name": "Le plus vert maintenant",
+        "state_attributes": {
+          "share": {
+            "name": "Part"
+          },
+          "best_share_24h": {
+            "name": "Meilleure part des prochaines 24 h"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "share": {
+        "name": "Part renouvelable",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prévision"
+          },
+          "generated_at": {
+            "name": "Généré à"
+          },
+          "substitute": {
+            "name": "Valeurs de substitution"
+          }
+        }
+      },
+      "signal": {
+        "name": "Feu tricolore",
+        "state": {
+          "green": "Vert",
+          "yellow": "Jaune",
+          "red": "Rouge",
+          "grid_congestion": "Rouge (congestion du réseau)"
+        },
+        "state_attributes": {
+          "code": {
+            "name": "Code"
+          }
+        }
+      },
+      "greenest_today": {
+        "name": "Moment le plus vert aujourd'hui",
+        "state_attributes": {
+          "share": {
+            "name": "Part"
+          },
+          "signal": {
+            "name": "Signal"
+          },
+          "end": {
+            "name": "Fin"
+          },
+          "window_end": {
+            "name": "Fin de la fenêtre"
+          },
+          "window_complete": {
+            "name": "Fenêtre complète"
+          }
+        }
+      },
+      "greenest_24h": {
+        "name": "Moment le plus vert des prochaines 24 h",
+        "state_attributes": {
+          "share": {
+            "name": "Part"
+          },
+          "signal": {
+            "name": "Signal"
+          },
+          "end": {
+            "name": "Fin"
+          },
+          "window_end": {
+            "name": "Fin de la fenêtre"
+          },
+          "window_complete": {
+            "name": "Fenêtre complète"
+          }
+        }
+      },
+      "next_green": {
+        "name": "Prochaine phase verte",
+        "state_attributes": {
+          "end": {
+            "name": "Fin"
+          },
+          "duration_minutes": {
+            "name": "Durée (minutes)"
+          }
+        }
+      },
+      "forecast_end": {
+        "name": "Prévision jusqu'à",
+        "state_attributes": {
+          "generated_at": {
+            "name": "Généré à"
+          }
+        }
+      },
+      "solar_share": {
+        "name": "Part solaire",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prévision"
+          }
+        }
+      },
+      "wind_onshore_share": {
+        "name": "Part éolien terrestre",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prévision"
+          }
+        }
+      },
+      "wind_offshore_share": {
+        "name": "Part éolien en mer",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prévision"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "signal_deprecated": {
+      "title": "Energy-Charts va arrêter le point d'accès du signal",
+      "description": "L'API d'Energy-Charts marque comme obsolète le point d'accès du signal utilisé par cette intégration. Il fonctionnera encore au moins six mois. Surveillez les mises à jour de l'intégration."
+    },
+    "sources_deprecated": {
+      "title": "Energy-Charts va arrêter le point d'accès solaire et éolien",
+      "description": "L'API d'Energy-Charts marque comme obsolète le point d'accès des parts solaire et éolienne. Il fonctionnera encore au moins six mois. Surveillez les mises à jour de l'intégration."
+    }
+  }
+}

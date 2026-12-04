@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Energy-Charts Signal",
-        "description": "Ökostromanteil an der Last und Ampel eines Landes, von Energy-Charts (Fraunhofer ISE). Daten unter CC BY 4.0.",
+        "description": "Ökostromanteil am Stromverbrauch und Ampel eines Landes, von Energy-Charts (Fraunhofer ISE). Daten unter CC BY 4.0.",
         "data": {
           "country": "Land",
           "postal_code": "Postleitzahl (optional)"
