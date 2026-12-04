@@ -1,0 +1,232 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energy-Charts Signal",
+        "description": "Aandeel hernieuwbare energie in het elektriciteitsverbruik en het stoplicht van één land, van Energy-Charts (Fraunhofer ISE). Gegevens onder licentie CC BY 4.0.",
+        "data": {
+          "country": "Land",
+          "postal_code": "Postcode (optioneel)"
+        },
+        "data_description": {
+          "country": "De waarden gelden voor het hele land.",
+          "postal_code": "Energy-Charts gebruikt de postcode nog niet. De postcode wordt bij elke aanvraag meegestuurd en werkt zodra Energy-Charts rekening houdt met het lokale net."
+        }
+      }
+    },
+    "error": {
+      "no_data": "Energy-Charts heeft op dit moment geen gegevens voor dit land. Kies een ander land of probeer het later opnieuw.",
+      "invalid_postal_code": "Voer een postcode in van 2 tot 10 letters, cijfers, spaties of koppeltekens.",
+      "cannot_connect": "De API van Energy-Charts is niet bereikbaar. Probeer het later opnieuw.",
+      "unknown": "Onverwacht antwoord van de API, zie het logboek."
+    },
+    "abort": {
+      "already_configured": "Dit land is al ingesteld."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Postcode",
+        "data": {
+          "postal_code": "Postcode (optioneel)"
+        },
+        "data_description": {
+          "postal_code": "Energy-Charts gebruikt de postcode nog niet. Laat het veld leeg om de postcode te verwijderen."
+        }
+      }
+    },
+    "error": {
+      "invalid_postal_code": "Voer een postcode in van 2 tot 10 letters, cijfers, spaties of koppeltekens."
+    }
+  },
+  "selector": {
+    "country": {
+      "options": {
+        "at": "Oostenrijk",
+        "ba": "Bosnië en Herzegovina",
+        "be": "België",
+        "bg": "Bulgarije",
+        "ch": "Zwitserland",
+        "cy": "Cyprus",
+        "cz": "Tsjechië",
+        "de": "Duitsland",
+        "dk": "Denemarken",
+        "ee": "Estland",
+        "es": "Spanje",
+        "fi": "Finland",
+        "fr": "Frankrijk",
+        "ge": "Georgië",
+        "gr": "Griekenland",
+        "hr": "Kroatië",
+        "hu": "Hongarije",
+        "ie": "Ierland",
+        "it": "Italië",
+        "lt": "Litouwen",
+        "lu": "Luxemburg",
+        "lv": "Letland",
+        "md": "Moldavië",
+        "me": "Montenegro",
+        "mk": "Noord-Macedonië",
+        "nl": "Nederland",
+        "no": "Noorwegen",
+        "pl": "Polen",
+        "pt": "Portugal",
+        "ro": "Roemenië",
+        "rs": "Servië",
+        "se": "Zweden",
+        "si": "Slovenië",
+        "sk": "Slowakije",
+        "ua": "Oekraïne",
+        "uk": "Verenigd Koninkrijk",
+        "xk": "Kosovo"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "green_now": {
+        "name": "Nu groen",
+        "state_attributes": {
+          "until": {
+            "name": "Tot"
+          }
+        }
+      },
+      "greenest_now": {
+        "name": "Nu het groenst",
+        "state_attributes": {
+          "share": {
+            "name": "Aandeel"
+          },
+          "best_share_24h": {
+            "name": "Beste aandeel komende 24 uur"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "share": {
+        "name": "Aandeel hernieuwbaar",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          },
+          "generated_at": {
+            "name": "Gegenereerd om"
+          },
+          "substitute": {
+            "name": "Vervangende waarden"
+          }
+        }
+      },
+      "signal": {
+        "name": "Stoplicht",
+        "state": {
+          "green": "Groen",
+          "yellow": "Geel",
+          "red": "Rood",
+          "grid_congestion": "Rood (netcongestie)"
+        },
+        "state_attributes": {
+          "code": {
+            "name": "Code"
+          }
+        }
+      },
+      "greenest_today": {
+        "name": "Groenste moment vandaag",
+        "state_attributes": {
+          "share": {
+            "name": "Aandeel"
+          },
+          "signal": {
+            "name": "Signaal"
+          },
+          "end": {
+            "name": "Einde"
+          },
+          "window_end": {
+            "name": "Einde van het venster"
+          },
+          "window_complete": {
+            "name": "Venster volledig"
+          }
+        }
+      },
+      "greenest_24h": {
+        "name": "Groenste moment komende 24 uur",
+        "state_attributes": {
+          "share": {
+            "name": "Aandeel"
+          },
+          "signal": {
+            "name": "Signaal"
+          },
+          "end": {
+            "name": "Einde"
+          },
+          "window_end": {
+            "name": "Einde van het venster"
+          },
+          "window_complete": {
+            "name": "Venster volledig"
+          }
+        }
+      },
+      "next_green": {
+        "name": "Volgende groene fase",
+        "state_attributes": {
+          "end": {
+            "name": "Einde"
+          },
+          "duration_minutes": {
+            "name": "Duur (minuten)"
+          }
+        }
+      },
+      "forecast_end": {
+        "name": "Prognose tot",
+        "state_attributes": {
+          "generated_at": {
+            "name": "Gegenereerd om"
+          }
+        }
+      },
+      "solar_share": {
+        "name": "Aandeel zon",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          }
+        }
+      },
+      "wind_onshore_share": {
+        "name": "Aandeel wind op land",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          }
+        }
+      },
+      "wind_offshore_share": {
+        "name": "Aandeel wind op zee",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "signal_deprecated": {
+      "title": "Energy-Charts stopt met het eindpunt voor het signaal",
+      "description": "De API van Energy-Charts markeert het eindpunt voor het signaal, dat deze integratie gebruikt, als verouderd. Het blijft nog minstens zes maanden werken. Let op een update van de integratie."
+    },
+    "sources_deprecated": {
+      "title": "Energy-Charts stopt met het eindpunt voor zon en wind",
+      "description": "De API van Energy-Charts markeert het eindpunt voor de aandelen zon en wind als verouderd. Het blijft nog minstens zes maanden werken. Let op een update van de integratie."
+    }
+  }
+}

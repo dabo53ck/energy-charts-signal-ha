@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- French, Dutch, Spanish, Italian and Polish translations.
+
 ### Changed
 
 - **Action needed:** the `signal` in the attribute `forecast` and in the

@@ -38,6 +38,7 @@ electricity is greenest.
 - **No account or token needed.** One entry per country. 27 countries had
   current data at the last check.
 - Keeps the last forecast across restarts and short outages of the API.
+- Available in English, German, French, Dutch, Spanish, Italian and Polish.
 
 ## Requirements
 

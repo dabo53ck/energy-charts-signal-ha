@@ -1,0 +1,232 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energy-Charts Signal",
+        "description": "Udział energii odnawialnej w zużyciu energii elektrycznej i sygnalizator dla jednego kraju, z Energy-Charts (Fraunhofer ISE). Dane na licencji CC BY 4.0.",
+        "data": {
+          "country": "Kraj",
+          "postal_code": "Kod pocztowy (opcjonalnie)"
+        },
+        "data_description": {
+          "country": "Wartości dotyczą całego kraju.",
+          "postal_code": "Energy-Charts jeszcze go nie używa. Jest wysyłany z każdym zapytaniem i zacznie działać, gdy Energy-Charts uwzględni sieć lokalną."
+        }
+      }
+    },
+    "error": {
+      "no_data": "Energy-Charts nie ma obecnie danych dla tego kraju. Wybierz inny kraj lub spróbuj ponownie później.",
+      "invalid_postal_code": "Podaj kod pocztowy złożony z 2 do 10 liter, cyfr, spacji lub myślników.",
+      "cannot_connect": "Nie udało się połączyć z API Energy-Charts. Spróbuj ponownie później.",
+      "unknown": "Nieoczekiwana odpowiedź API, sprawdź dziennik."
+    },
+    "abort": {
+      "already_configured": "Ten kraj jest już skonfigurowany."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Kod pocztowy",
+        "data": {
+          "postal_code": "Kod pocztowy (opcjonalnie)"
+        },
+        "data_description": {
+          "postal_code": "Energy-Charts jeszcze go nie używa. Pozostaw puste, aby go usunąć."
+        }
+      }
+    },
+    "error": {
+      "invalid_postal_code": "Podaj kod pocztowy złożony z 2 do 10 liter, cyfr, spacji lub myślników."
+    }
+  },
+  "selector": {
+    "country": {
+      "options": {
+        "at": "Austria",
+        "ba": "Bośnia i Hercegowina",
+        "be": "Belgia",
+        "bg": "Bułgaria",
+        "ch": "Szwajcaria",
+        "cy": "Cypr",
+        "cz": "Czechy",
+        "de": "Niemcy",
+        "dk": "Dania",
+        "ee": "Estonia",
+        "es": "Hiszpania",
+        "fi": "Finlandia",
+        "fr": "Francja",
+        "ge": "Gruzja",
+        "gr": "Grecja",
+        "hr": "Chorwacja",
+        "hu": "Węgry",
+        "ie": "Irlandia",
+        "it": "Włochy",
+        "lt": "Litwa",
+        "lu": "Luksemburg",
+        "lv": "Łotwa",
+        "md": "Mołdawia",
+        "me": "Czarnogóra",
+        "mk": "Macedonia Północna",
+        "nl": "Holandia",
+        "no": "Norwegia",
+        "pl": "Polska",
+        "pt": "Portugalia",
+        "ro": "Rumunia",
+        "rs": "Serbia",
+        "se": "Szwecja",
+        "si": "Słowenia",
+        "sk": "Słowacja",
+        "ua": "Ukraina",
+        "uk": "Wielka Brytania",
+        "xk": "Kosowo"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "green_now": {
+        "name": "Teraz zielono",
+        "state_attributes": {
+          "until": {
+            "name": "Do"
+          }
+        }
+      },
+      "greenest_now": {
+        "name": "Teraz najbardziej zielono",
+        "state_attributes": {
+          "share": {
+            "name": "Udział"
+          },
+          "best_share_24h": {
+            "name": "Najlepszy udział w ciągu 24 h"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "share": {
+        "name": "Udział OZE",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognoza"
+          },
+          "generated_at": {
+            "name": "Wygenerowano"
+          },
+          "substitute": {
+            "name": "Wartości zastępcze"
+          }
+        }
+      },
+      "signal": {
+        "name": "Sygnalizator",
+        "state": {
+          "green": "Zielony",
+          "yellow": "Żółty",
+          "red": "Czerwony",
+          "grid_congestion": "Czerwony (przeciążenie sieci)"
+        },
+        "state_attributes": {
+          "code": {
+            "name": "Kod"
+          }
+        }
+      },
+      "greenest_today": {
+        "name": "Najbardziej zielona pora dziś",
+        "state_attributes": {
+          "share": {
+            "name": "Udział"
+          },
+          "signal": {
+            "name": "Sygnał"
+          },
+          "end": {
+            "name": "Koniec"
+          },
+          "window_end": {
+            "name": "Koniec okna"
+          },
+          "window_complete": {
+            "name": "Okno kompletne"
+          }
+        }
+      },
+      "greenest_24h": {
+        "name": "Najbardziej zielona pora w ciągu 24 h",
+        "state_attributes": {
+          "share": {
+            "name": "Udział"
+          },
+          "signal": {
+            "name": "Sygnał"
+          },
+          "end": {
+            "name": "Koniec"
+          },
+          "window_end": {
+            "name": "Koniec okna"
+          },
+          "window_complete": {
+            "name": "Okno kompletne"
+          }
+        }
+      },
+      "next_green": {
+        "name": "Następna zielona faza",
+        "state_attributes": {
+          "end": {
+            "name": "Koniec"
+          },
+          "duration_minutes": {
+            "name": "Czas trwania (minuty)"
+          }
+        }
+      },
+      "forecast_end": {
+        "name": "Prognoza do",
+        "state_attributes": {
+          "generated_at": {
+            "name": "Wygenerowano"
+          }
+        }
+      },
+      "solar_share": {
+        "name": "Udział energii słonecznej",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognoza"
+          }
+        }
+      },
+      "wind_onshore_share": {
+        "name": "Udział wiatru na lądzie",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognoza"
+          }
+        }
+      },
+      "wind_offshore_share": {
+        "name": "Udział wiatru na morzu",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognoza"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "signal_deprecated": {
+      "title": "Energy-Charts wyłączy punkt końcowy sygnału",
+      "description": "API Energy-Charts oznacza punkt końcowy sygnału używany przez tę integrację jako przestarzały. Będzie działać jeszcze co najmniej sześć miesięcy. Wypatruj aktualizacji integracji."
+    },
+    "sources_deprecated": {
+      "title": "Energy-Charts wyłączy punkt końcowy energii słonecznej i wiatrowej",
+      "description": "API Energy-Charts oznacza punkt końcowy udziałów energii słonecznej i wiatrowej jako przestarzały. Będzie działać jeszcze co najmniej sześć miesięcy. Wypatruj aktualizacji integracji."
+    }
+  }
+}

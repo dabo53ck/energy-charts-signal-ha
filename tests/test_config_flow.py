@@ -90,8 +90,9 @@ async def test_create_entry_without_postal_code(
     [
         ("de", "Energy-Charts Deutschland"),
         ("en", "Energy-Charts Germany"),
+        ("fr", "Energy-Charts Allemagne"),
         # No translation of the integration: the English name.
-        ("fr", "Energy-Charts Germany"),
+        ("sv", "Energy-Charts Germany"),
     ],
 )
 async def test_title_in_the_language_of_home_assistant(

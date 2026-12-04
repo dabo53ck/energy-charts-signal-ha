@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Energy-Charts Signal",
-        "description": "Renewable share of the electricity load and the traffic signal of one country, by Energy-Charts (Fraunhofer ISE). Data licensed CC BY 4.0.",
+        "description": "Share of the electricity consumption that renewables cover, and the traffic signal, for one country. By Energy-Charts (Fraunhofer ISE). Data licensed CC BY 4.0.",
         "data": {
           "country": "Country",
           "postal_code": "Postal code (optional)"

@@ -1,0 +1,232 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Energy-Charts Signal",
+        "description": "Cuota de renovables en el consumo eléctrico y semáforo de un país, de Energy-Charts (Fraunhofer ISE). Datos con licencia CC BY 4.0.",
+        "data": {
+          "country": "País",
+          "postal_code": "Código postal (opcional)"
+        },
+        "data_description": {
+          "country": "Los valores se aplican a todo el país.",
+          "postal_code": "Energy-Charts todavía no lo utiliza. Se envía con cada consulta y tendrá efecto cuando Energy-Charts tenga en cuenta la red local."
+        }
+      }
+    },
+    "error": {
+      "no_data": "Energy-Charts no tiene datos para este país en este momento. Elige otro país o inténtalo de nuevo más tarde.",
+      "invalid_postal_code": "Introduce un código postal de 2 a 10 letras, cifras, espacios o guiones.",
+      "cannot_connect": "No se pudo conectar con la API de Energy-Charts. Inténtalo de nuevo más tarde.",
+      "unknown": "Respuesta inesperada de la API, consulta el registro."
+    },
+    "abort": {
+      "already_configured": "Este país ya está configurado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Código postal",
+        "data": {
+          "postal_code": "Código postal (opcional)"
+        },
+        "data_description": {
+          "postal_code": "Energy-Charts todavía no lo utiliza. Déjalo vacío para eliminarlo."
+        }
+      }
+    },
+    "error": {
+      "invalid_postal_code": "Introduce un código postal de 2 a 10 letras, cifras, espacios o guiones."
+    }
+  },
+  "selector": {
+    "country": {
+      "options": {
+        "at": "Austria",
+        "ba": "Bosnia y Herzegovina",
+        "be": "Bélgica",
+        "bg": "Bulgaria",
+        "ch": "Suiza",
+        "cy": "Chipre",
+        "cz": "Chequia",
+        "de": "Alemania",
+        "dk": "Dinamarca",
+        "ee": "Estonia",
+        "es": "España",
+        "fi": "Finlandia",
+        "fr": "Francia",
+        "ge": "Georgia",
+        "gr": "Grecia",
+        "hr": "Croacia",
+        "hu": "Hungría",
+        "ie": "Irlanda",
+        "it": "Italia",
+        "lt": "Lituania",
+        "lu": "Luxemburgo",
+        "lv": "Letonia",
+        "md": "Moldavia",
+        "me": "Montenegro",
+        "mk": "Macedonia del Norte",
+        "nl": "Países Bajos",
+        "no": "Noruega",
+        "pl": "Polonia",
+        "pt": "Portugal",
+        "ro": "Rumanía",
+        "rs": "Serbia",
+        "se": "Suecia",
+        "si": "Eslovenia",
+        "sk": "Eslovaquia",
+        "ua": "Ucrania",
+        "uk": "Reino Unido",
+        "xk": "Kosovo"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "green_now": {
+        "name": "Verde ahora",
+        "state_attributes": {
+          "until": {
+            "name": "Hasta"
+          }
+        }
+      },
+      "greenest_now": {
+        "name": "Lo más verde ahora",
+        "state_attributes": {
+          "share": {
+            "name": "Cuota"
+          },
+          "best_share_24h": {
+            "name": "Mejor cuota próximas 24 h"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "share": {
+        "name": "Cuota renovable",
+        "state_attributes": {
+          "forecast": {
+            "name": "Previsión"
+          },
+          "generated_at": {
+            "name": "Generado a las"
+          },
+          "substitute": {
+            "name": "Valores sustitutivos"
+          }
+        }
+      },
+      "signal": {
+        "name": "Semáforo",
+        "state": {
+          "green": "Verde",
+          "yellow": "Amarillo",
+          "red": "Rojo",
+          "grid_congestion": "Rojo (congestión de red)"
+        },
+        "state_attributes": {
+          "code": {
+            "name": "Código"
+          }
+        }
+      },
+      "greenest_today": {
+        "name": "Momento más verde hoy",
+        "state_attributes": {
+          "share": {
+            "name": "Cuota"
+          },
+          "signal": {
+            "name": "Señal"
+          },
+          "end": {
+            "name": "Fin"
+          },
+          "window_end": {
+            "name": "Fin de la ventana"
+          },
+          "window_complete": {
+            "name": "Ventana completa"
+          }
+        }
+      },
+      "greenest_24h": {
+        "name": "Momento más verde próximas 24 h",
+        "state_attributes": {
+          "share": {
+            "name": "Cuota"
+          },
+          "signal": {
+            "name": "Señal"
+          },
+          "end": {
+            "name": "Fin"
+          },
+          "window_end": {
+            "name": "Fin de la ventana"
+          },
+          "window_complete": {
+            "name": "Ventana completa"
+          }
+        }
+      },
+      "next_green": {
+        "name": "Próxima fase verde",
+        "state_attributes": {
+          "end": {
+            "name": "Fin"
+          },
+          "duration_minutes": {
+            "name": "Duración (minutos)"
+          }
+        }
+      },
+      "forecast_end": {
+        "name": "Previsión hasta",
+        "state_attributes": {
+          "generated_at": {
+            "name": "Generado a las"
+          }
+        }
+      },
+      "solar_share": {
+        "name": "Cuota solar",
+        "state_attributes": {
+          "forecast": {
+            "name": "Previsión"
+          }
+        }
+      },
+      "wind_onshore_share": {
+        "name": "Cuota eólica terrestre",
+        "state_attributes": {
+          "forecast": {
+            "name": "Previsión"
+          }
+        }
+      },
+      "wind_offshore_share": {
+        "name": "Cuota eólica marina",
+        "state_attributes": {
+          "forecast": {
+            "name": "Previsión"
+          }
+        }
+      }
+    }
+  },
+  "issues": {
+    "signal_deprecated": {
+      "title": "Energy-Charts va a retirar el punto de acceso de la señal",
+      "description": "La API de Energy-Charts marca como obsoleto el punto de acceso de la señal que usa esta integración. Seguirá funcionando al menos seis meses. Estate atento a una actualización de la integración."
+    },
+    "sources_deprecated": {
+      "title": "Energy-Charts va a retirar el punto de acceso solar y eólico",
+      "description": "La API de Energy-Charts marca como obsoleto el punto de acceso de las cuotas solar y eólica. Seguirá funcionando al menos seis meses. Estate atento a una actualización de la integración."
+    }
+  }
+}
