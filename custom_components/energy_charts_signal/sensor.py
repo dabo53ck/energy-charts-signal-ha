@@ -73,6 +73,11 @@ SOURCE_SENSORS: tuple[EcsSourceSensorDescription, ...] = (
 )
 
 
+def _signal_state(code: int | None) -> str | None:
+    """The state of the traffic signal for a code of the API."""
+    return None if code is None else SIGNAL_STATES[code]
+
+
 def _greenest(intervals: tuple[Interval, ...]) -> Interval | None:
     """The interval with the highest share; max() keeps the earliest of equals."""
     return max(intervals, key=lambda item: item.share, default=None)
@@ -164,8 +169,9 @@ class EcsShareSensor(EcsEntity, SensorEntity):
     _attr_native_unit_of_measurement = PERCENTAGE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 1
-    # Up to three days in 15-minute steps: too big for the database.
-    _unrecorded_attributes = frozenset({"forecast"})
+    # The forecast is up to three days in 15-minute steps, too big for the
+    # database. generated_at changes with every fetch.
+    _unrecorded_attributes = frozenset({"forecast", "generated_at"})
 
     def __init__(self, coordinator: EcsCoordinator) -> None:
         """Set up the share sensor."""
@@ -186,7 +192,7 @@ class EcsShareSensor(EcsEntity, SensorEntity):
                 {
                     "start": local_iso(item.start),
                     "share": item.share,
-                    "signal": item.signal,
+                    "signal": _signal_state(item.signal),
                 }
                 for item in data.intervals_from(dt_util.utcnow())
             ],
@@ -211,9 +217,7 @@ class EcsSignalSensor(EcsEntity, SensorEntity):
     def native_value(self) -> str | None:
         """green, yellow, red or grid_congestion."""
         item = self.current_interval
-        return (
-            None if item is None or item.signal is None else SIGNAL_STATES[item.signal]
-        )
+        return None if item is None else _signal_state(item.signal)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -265,7 +269,7 @@ class EcsGreenestSensor(EcsEntity, SensorEntity):
         best = self._best()
         return {
             "share": None if best is None else best.share,
-            "signal": None if best is None else best.signal,
+            "signal": None if best is None else _signal_state(best.signal),
             "end": None if best is None else local_iso(best.end),
             "window_end": local_iso(window_end),
             "window_complete": forecast_end is not None and forecast_end >= window_end,
@@ -325,6 +329,8 @@ class EcsForecastEndSensor(EcsEntity, SensorEntity):
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    # It changes with every fetch, while the state rarely does.
+    _unrecorded_attributes = frozenset({"generated_at"})
 
     def __init__(self, coordinator: EcsCoordinator) -> None:
         """Set up the sensor."""

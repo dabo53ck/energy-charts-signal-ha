@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Action needed:** the `signal` in the attribute `forecast` and in the
+  attributes of the *Greenest time* sensors is now `green`, `yellow`, `red`
+  or `grid_congestion` instead of a number. Templates that compare it with
+  `2` need `green` instead. The raw number stays in the attribute `code` of
+  the *Traffic signal* sensor.
+- Home Assistant no longer records the attribute `generated_at`. It changes
+  with every fetch, which wrote a new entry for the diagnostic sensor
+  *Forecast until* every 15 minutes.
+
 ## [v0.1.0-rc.1] - 2026-12-03
 
 ### Added
