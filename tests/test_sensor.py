@@ -14,6 +14,11 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.energy_charts_signal.api import parse_signal, parse_sources
 from custom_components.energy_charts_signal.const import DOMAIN
+from custom_components.energy_charts_signal.sensor import (
+    SIGNAL_STATES,
+    EcsForecastEndSensor,
+    EcsShareSensor,
+)
 
 from .conftest import (
     NOW,
@@ -61,7 +66,7 @@ async def test_share_and_signal(
     assert forecast[0] == {
         "start": "2026-12-03T12:00:00+01:00",
         "share": now["share"],
-        "signal": 0,
+        "signal": "red",
     }
     assert "Fraunhofer" in str(attrs["attribution"])
 
@@ -105,6 +110,12 @@ async def test_attribute_times_use_the_time_zone_of_home_assistant(
     )
 
 
+def test_generated_at_is_not_recorded() -> None:
+    """It changes with every fetch and would fill the database."""
+    assert EcsShareSensor._unrecorded_attributes == {"forecast", "generated_at"}
+    assert EcsForecastEndSensor._unrecorded_attributes == {"generated_at"}
+
+
 async def test_signal_states(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
@@ -125,6 +136,10 @@ async def test_signal_states(
     await mock_config_entry.runtime_data.coordinator.async_refresh()
     await hass.async_block_till_done()
     assert _state(hass, "signal") == STATE_UNKNOWN
+    # In the forecast a missing signal stays empty.
+    forecast = _attrs(hass, "share")["forecast"]
+    assert isinstance(forecast, list)
+    assert forecast[0]["signal"] is None
 
 
 async def test_greenest_times(
@@ -144,7 +159,7 @@ async def test_greenest_times(
         assert datetime.fromisoformat(_state(hass, key)) == best.start
         attrs = _attrs(hass, key)
         assert attrs["share"] == best.share
-        assert attrs["signal"] == best.signal
+        assert attrs["signal"] == SIGNAL_STATES[best.signal]
         assert attrs["end"] == dt_util.as_local(best.end).isoformat()
     # The German forecast ends at midnight: today is complete, 24 h not.
     assert _attrs(hass, "greenest_today")["window_complete"] is True

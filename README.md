@@ -119,10 +119,11 @@ Attributes:
 
 | Entity | Attribute | Content |
 |---|---|---|
-| Renewable share | `forecast` | List of `{start, share, signal}` from now to the end of the forecast. Not recorded in the history. |
-| Renewable share | `generated_at`, `substitute` | When Energy-Charts made the forecast; `true` if it filled gaps with values from past years. |
+| Renewable share | `forecast` | List of `{start, share, signal}` from now to the end of the forecast, with `signal` as `green`, `yellow`, `red` or `grid_congestion`. Not recorded in the history. |
+| Renewable share | `generated_at` | When the Energy-Charts API produced the answer, usually a few minutes ago. It does not say how old the forecast behind it is. Not recorded. |
+| Renewable share | `substitute` | `true` if Energy-Charts filled gaps with values from past years. |
 | Traffic signal | `code` | The raw code of the API: `-1`, `0`, `1` or `2`. |
-| Greenest time … | `share`, `signal`, `end` | Values of that interval. |
+| Greenest time … | `share`, `signal`, `end` | Share, signal (`green`, `yellow`, `red` or `grid_congestion`) and end of that interval. |
 | Greenest time … | `window_end` | Until when the sensor looked: midnight, or 24 hours after the start of the current quarter hour. |
 | Greenest time … | `window_complete` | `true` when the forecast covers that whole time. `false` when it ends earlier; a greener time can then still show up once the forecast grows. |
 | Next green phase | `end`, `duration_minutes` | End and length of the phase. |
