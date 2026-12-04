@@ -290,6 +290,10 @@ Planned, without a date:
 - **Solar and wind from the newer API.** The solar and wind shares come
   from the older version of the Energy-Charts API, because the newer one
   does not answer for them yet. The integration will switch once it does.
+- **Greenest window for longer runs.** A dishwasher or washing machine runs
+  for two or three hours, while *Greenest time* names a single interval. The
+  plan is a sensor or action that finds the best window of a chosen length
+  in the next 24 hours.
 
 Ideas are welcome as a
 [feature request](https://github.com/dabo53ck/energy-charts-signal-ha/issues/new/choose).
