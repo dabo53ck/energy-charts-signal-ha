@@ -228,5 +228,10 @@
       "title": "Energy-Charts wyłączy punkt końcowy energii słonecznej i wiatrowej",
       "description": "API Energy-Charts oznacza punkt końcowy udziałów energii słonecznej i wiatrowej jako przestarzały. Będzie działać jeszcze co najmniej sześć miesięcy. Wypatruj aktualizacji integracji."
     }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Nie udało się pobrać prognozy: {error}"
+    }
   }
 }

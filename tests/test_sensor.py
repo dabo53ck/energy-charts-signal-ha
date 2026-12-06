@@ -83,6 +83,7 @@ async def test_share_and_signal(
 async def test_attribute_times_use_the_time_zone_of_home_assistant(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
+    all_entities_enabled: None,
     mock_api: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
 ) -> None:
@@ -229,9 +230,26 @@ async def test_next_green_phase_split_by_a_gap(
     assert (attrs["end"], attrs["duration_minutes"]) == (None, None)
 
 
+async def test_forecast_end_is_disabled_by_default(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Few users need the end of the forecast: the sensor starts disabled."""
+    await setup_entry(hass, mock_config_entry)
+    entry = er.async_get(hass).async_get(entity_id(hass, "sensor", "forecast_end"))
+    assert entry is not None
+    assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    assert hass.states.get(entry.entity_id) is None
+    # The other sensors are enabled.
+    assert _state(hass, "share") != STATE_UNAVAILABLE
+
+
 async def test_forecast_end(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
+    all_entities_enabled: None,
     berlin_time: None,
     mock_api: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
@@ -251,6 +269,7 @@ async def test_forecast_end(
 async def test_forecast_end_without_generated_at(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
+    all_entities_enabled: None,
     aioclient_mock: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
 ) -> None:

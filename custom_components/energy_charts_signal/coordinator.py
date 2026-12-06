@@ -387,7 +387,10 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
             return old
         retry_after = err.retry_after if isinstance(err, EcsRateLimitError) else None
         raise UpdateFailed(
-            f"Could not fetch the forecast: {err}", retry_after=retry_after
+            translation_domain=DOMAIN,
+            translation_key="update_failed",
+            translation_placeholders={"error": str(err)},
+            retry_after=retry_after,
         ) from err
 
     def _set_deprecated_issue(self, issue_id: str, deprecated: bool) -> None:

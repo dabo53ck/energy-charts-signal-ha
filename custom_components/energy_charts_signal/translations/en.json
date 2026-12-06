@@ -228,5 +228,10 @@
       "title": "Energy-Charts will shut down the solar and wind endpoint",
       "description": "The Energy-Charts API marks the endpoint for the solar and wind shares as deprecated. It keeps working for at least six months. Watch for an update of the integration."
     }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Could not fetch the forecast: {error}"
+    }
   }
 }

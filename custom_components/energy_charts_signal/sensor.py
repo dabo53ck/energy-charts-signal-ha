@@ -329,6 +329,8 @@ class EcsForecastEndSensor(EcsEntity, SensorEntity):
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
     _attr_entity_category = EntityCategory.DIAGNOSTIC
+    # Few users need it; the same time is the attribute window_end's limit.
+    _attr_entity_registry_enabled_default = False
     # It changes with every fetch, while the state rarely does.
     _unrecorded_attributes = frozenset({"generated_at"})
 

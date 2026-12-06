@@ -1,0 +1,100 @@
+# Status of the Integration Quality Scale rules of Home Assistant,
+# https://contributors.home-assistant.io/core/quality-scale/rules/
+# A custom integration is not graded by Home Assistant; this file is the
+# maintainer's own account. Checked against the code on 6 December 2026.
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: The integration has no actions.
+  appropriate-polling: done
+  brands:
+    status: done
+    comment: Icon and logo are in the brand folder of the integration.
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency:
+    status: exempt
+    comment: No dependencies; the API client is part of the integration.
+  docs-actions:
+    status: exempt
+    comment: The integration has no actions.
+  docs-conditions:
+    status: exempt
+    comment: The integration has no conditions of its own.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: The integration has no triggers of its own.
+  entity-event-setup:
+    status: exempt
+    comment: Entities only listen to the coordinator.
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions:
+    status: exempt
+    comment: The integration has no actions.
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow:
+    status: exempt
+    comment: The API needs no account or token.
+  test-coverage: done
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery:
+    status: exempt
+    comment: A web API cannot be discovered.
+  discovery-update-info:
+    status: exempt
+    comment: A web API cannot be discovered.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices:
+    status: done
+    comment: The README lists the countries instead of devices.
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: One service device per entry. Solar and wind sensors are added when their data arrives.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: done
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow:
+    status: exempt
+    comment: The country identifies the entry; the postal code is an option.
+  repair-issues: done
+  stale-devices:
+    status: exempt
+    comment: The service device belongs to the entry and goes with it.
+
+  # Platinum
+  async-dependency:
+    status: exempt
+    comment: No library; the API client in the integration is async.
+  inject-websession:
+    status: exempt
+    comment: No library; the API client uses the web session of Home Assistant.
+  strict-typing: done
