@@ -315,6 +315,10 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
                 _iso(old.generated_at),
             )
         intervals, generated_at = merge_signal(old, signal, now)
+        if not intervals:
+            return self._keep_or_fail(
+                old, now, EcsError("The API sent only data older than a day")
+            )
         sources, sources_failed = await self._async_update_sources(old, now)
         data = CountryData(
             intervals=intervals,

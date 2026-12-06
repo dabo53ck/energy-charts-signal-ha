@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **An API that only sends data older than a day no longer breaks the
+  update.** The integration now treats such an answer like a failed fetch.
+
 ## [v0.1.0-rc.2] - 2026-12-04
 
 ### Added

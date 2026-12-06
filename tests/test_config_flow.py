@@ -186,6 +186,7 @@ async def test_country_already_configured(
 
 async def test_options_set_change_and_remove_postal_code(
     hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
     mock_api: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
 ) -> None:
