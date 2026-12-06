@@ -201,6 +201,14 @@
           }
         }
       },
+      "wind_share": {
+        "name": "Wind share",
+        "state_attributes": {
+          "forecast": {
+            "name": "Forecast"
+          }
+        }
+      },
       "wind_onshore_share": {
         "name": "Onshore wind share",
         "state_attributes": {

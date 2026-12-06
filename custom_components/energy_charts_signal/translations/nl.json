@@ -201,6 +201,14 @@
           }
         }
       },
+      "wind_share": {
+        "name": "Aandeel wind",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          }
+        }
+      },
       "wind_onshore_share": {
         "name": "Aandeel wind op land",
         "state_attributes": {

@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Wind share.** A new sensor shows onshore and offshore wind together. In
+  countries without offshore wind it equals the onshore share.
+
+### Changed
+
+- The sensors *Onshore wind share* and *Offshore wind share* are disabled by
+  default in new entries. Existing entries keep them; enable or disable them
+  on the device page.
+
 ## [v0.1.0-rc.3] - 2026-12-06
 
 ### Changed

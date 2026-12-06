@@ -285,6 +285,7 @@ async def test_forecast_end_without_generated_at(
 async def test_source_shares(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
+    all_entities_enabled: None,
     mock_api: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
 ) -> None:
@@ -292,9 +293,14 @@ async def test_source_shares(
     await setup_entry(hass, mock_config_entry)
     sources = parse_sources(sources_answer())
     (now,) = [item for item in sources.intervals if item.start <= NOW < item.end]
+    assert now.wind_onshore is not None
+    assert now.wind_offshore is not None
     assert float(_state(hass, "solar_share")) == now.solar
     assert float(_state(hass, "wind_onshore_share")) == now.wind_onshore
     assert float(_state(hass, "wind_offshore_share")) == now.wind_offshore
+    wind = round(now.wind_onshore + now.wind_offshore, 1)
+    assert float(_state(hass, "wind_share")) == wind
+    assert _attrs(hass, "wind_share")["forecast"][0]["share"] == wind
     forecast = _attrs(hass, "solar_share")["forecast"]
     assert isinstance(forecast, list)
     assert forecast[0] == {
@@ -322,7 +328,13 @@ async def test_no_offshore_wind_for_austria(
         )
         is None
     )
-    assert _state(hass, "wind_onshore_share", "at") != STATE_UNAVAILABLE
+    # Without offshore wind, the wind share is the onshore share.
+    sources = parse_sources(sources_answer("at"))
+    (now,) = [item for item in sources.intervals if item.start <= NOW < item.end]
+    assert float(_state(hass, "wind_share", "at")) == now.wind_onshore
+    forecast = _attrs(hass, "wind_share", "at")["forecast"]
+    assert isinstance(forecast, list)
+    assert all(point["share"] is not None for point in forecast)
 
     # A later update with offshore values does not matter before it has them.
     await entry.runtime_data.coordinator.async_refresh()
@@ -338,9 +350,11 @@ async def test_no_offshore_wind_for_austria(
 @pytest.mark.parametrize(
     ("missing", "present"),
     [
-        # Norway has no solar share, Czechia and Slovakia no onshore wind.
-        ("solar_share", "wind_onshore_share"),
+        # Norway has no solar share, Czechia and Slovakia no onshore wind
+        # (and so no wind share either).
+        ("solar_share", "wind_share"),
         ("wind_onshore_share", "solar_share"),
+        ("wind_share", "solar_share"),
     ],
 )
 async def test_no_sensor_for_a_series_the_api_does_not_have(
@@ -353,7 +367,7 @@ async def test_no_sensor_for_a_series_the_api_does_not_have(
 ) -> None:
     """The API sends null for such a series: no sensor that is never available."""
     sources = sources_answer()
-    sources[missing] = None
+    sources[missing.replace("wind_share", "wind_onshore_share")] = None
     mock_country(aioclient_mock, sources=sources)
     await setup_entry(hass, mock_config_entry)
     registry = er.async_get(hass)
@@ -369,6 +383,7 @@ async def test_no_sensor_for_a_series_the_api_does_not_have(
 async def test_offshore_wind_added_once_known(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
+    all_entities_enabled: None,
     aioclient_mock: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
     caplog: pytest.LogCaptureFixture,
@@ -378,7 +393,7 @@ async def test_offshore_wind_added_once_known(
     mock_country(aioclient_mock, sources_status=500)
     await setup_entry(hass, mock_config_entry)
     registry = er.async_get(hass)
-    keys = ("solar_share", "wind_onshore_share", "wind_offshore_share")
+    keys = ("solar_share", "wind_share", "wind_onshore_share", "wind_offshore_share")
     for key in keys:
         assert registry.async_get_entity_id("sensor", DOMAIN, f"de_{key}") is None
 
@@ -396,3 +411,72 @@ async def test_offshore_wind_added_once_known(
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get(entity_id(hass, "sensor", "wind_offshore_share"))
+
+
+async def test_wind_details_are_disabled_by_default(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Most users need only the wind share: onshore and offshore start disabled."""
+    await setup_entry(hass, mock_config_entry)
+    registry = er.async_get(hass)
+    for key in ("wind_onshore_share", "wind_offshore_share"):
+        entry = registry.async_get(entity_id(hass, "sensor", key))
+        assert entry is not None
+        assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        assert hass.states.get(entry.entity_id) is None
+    assert _state(hass, "wind_share") != STATE_UNAVAILABLE
+    assert _state(hass, "solar_share") != STATE_UNAVAILABLE
+
+
+async def test_wind_details_stay_enabled_in_existing_entries(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Sensors registered by an older version keep their enabled state."""
+    mock_config_entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    for key in ("wind_onshore_share", "wind_offshore_share"):
+        registry.async_get_or_create(
+            "sensor", DOMAIN, f"de_{key}", config_entry=mock_config_entry
+        )
+    await setup_entry(hass, mock_config_entry)
+    for key in ("wind_onshore_share", "wind_offshore_share"):
+        assert _state(hass, key) != STATE_UNAVAILABLE
+
+
+async def test_wind_share_unknown_when_offshore_ends_early(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    aioclient_mock: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Like Portugal: a shorter offshore series must not lower the sum."""
+    sources = sources_answer()
+    seconds = sources["unix_seconds"]
+    now_index = next(
+        index
+        for index, second in enumerate(seconds)
+        if datetime.fromtimestamp(second, UTC)
+        <= NOW
+        < datetime.fromtimestamp(seconds[index + 1], UTC)
+    )
+    sources["wind_offshore_share"] = sources["wind_offshore_share"][: now_index + 2]
+    mock_country(aioclient_mock, sources=sources)
+    await setup_entry(hass, mock_config_entry)
+
+    assert _state(hass, "wind_share") != STATE_UNAVAILABLE
+    forecast = _attrs(hass, "wind_share")["forecast"]
+    assert isinstance(forecast, list)
+    assert [point["share"] is None for point in forecast[:3]] == [False, False, True]
+    assert forecast[-1]["share"] is None
+
+    # Once the current interval is past the end of the offshore series.
+    frozen.tick(timedelta(minutes=30))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert _state(hass, "wind_share") == STATE_UNAVAILABLE

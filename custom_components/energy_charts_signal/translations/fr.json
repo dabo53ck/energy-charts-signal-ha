@@ -201,6 +201,14 @@
           }
         }
       },
+      "wind_share": {
+        "name": "Part éolienne",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prévision"
+          }
+        }
+      },
       "wind_onshore_share": {
         "name": "Part éolien terrestre",
         "state_attributes": {
