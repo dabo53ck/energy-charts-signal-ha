@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.1.0-rc.3] - 2026-12-06
+
 ### Changed
 
 - The diagnostic sensor *Forecast until* is disabled by default in new
