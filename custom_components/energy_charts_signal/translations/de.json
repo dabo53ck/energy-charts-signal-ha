@@ -201,6 +201,14 @@
           }
         }
       },
+      "wind_share": {
+        "name": "Windanteil",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          }
+        }
+      },
       "wind_onshore_share": {
         "name": "Windanteil an Land",
         "state_attributes": {

@@ -52,23 +52,51 @@ SIGNAL_STATES: dict[int, str] = {
 
 @dataclass(frozen=True, kw_only=True)
 class EcsSourceSensorDescription(SensorEntityDescription):
-    """The share of one source (solar, wind) in the current interval."""
+    """The share of one source (solar, wind) in the current interval.
 
-    value_fn: Callable[[SourceInterval], float | None]
+    ``value_fn`` gets the interval and whether the country has offshore wind.
+    """
+
+    value_fn: Callable[[SourceInterval, bool], float | None]
+
+
+def _wind(item: SourceInterval, offshore: bool) -> float | None:
+    """Onshore plus offshore wind.
+
+    Unknown while a series the country has lacks a value, so the sum is never
+    too low: the offshore series of Portugal ends before the onshore one.
+    """
+    if item.wind_onshore is None:
+        return None
+    if item.wind_offshore is None:
+        return None if offshore else item.wind_onshore
+    return round(item.wind_onshore + item.wind_offshore, 1)
+
+
+def _has_offshore(sources: tuple[SourceInterval, ...]) -> bool:
+    """False for a country without offshore wind: the API sends null."""
+    return any(item.wind_offshore is not None for item in sources)
 
 
 SOURCE_SENSORS: tuple[EcsSourceSensorDescription, ...] = (
     EcsSourceSensorDescription(
         key="solar_share",
-        value_fn=lambda item: item.solar,
+        value_fn=lambda item, _: item.solar,
     ),
     EcsSourceSensorDescription(
+        key="wind_share",
+        value_fn=_wind,
+    ),
+    # Details of the wind share, for the few who want them.
+    EcsSourceSensorDescription(
         key="wind_onshore_share",
-        value_fn=lambda item: item.wind_onshore,
+        value_fn=lambda item, _: item.wind_onshore,
+        entity_registry_enabled_default=False,
     ),
     EcsSourceSensorDescription(
         key="wind_offshore_share",
-        value_fn=lambda item: item.wind_offshore,
+        value_fn=lambda item, _: item.wind_offshore,
+        entity_registry_enabled_default=False,
     ),
 )
 
@@ -86,9 +114,9 @@ def _greenest(intervals: tuple[Interval, ...]) -> Interval | None:
 def _has_values(
     coordinator: EcsCoordinator, description: EcsSourceSensorDescription
 ) -> bool:
-    return any(
-        description.value_fn(item) is not None for item in coordinator.data.sources
-    )
+    sources = coordinator.data.sources
+    offshore = _has_offshore(sources)
+    return any(description.value_fn(item, offshore) is not None for item in sources)
 
 
 async def async_setup_entry(
@@ -367,8 +395,11 @@ class EcsSourceSensor(EcsEntity, SensorEntity):
         self.entity_description = description
 
     def _current(self) -> float | None:
-        item = self.coordinator.data.source_at(dt_util.utcnow())
-        return None if item is None else self.entity_description.value_fn(item)
+        data = self.coordinator.data
+        item = data.source_at(dt_util.utcnow())
+        if item is None:
+            return None
+        return self.entity_description.value_fn(item, _has_offshore(data.sources))
 
     @property
     def available(self) -> bool:
@@ -384,9 +415,11 @@ class EcsSourceSensor(EcsEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """The forecast of this share from the current interval on."""
         value_fn = self.entity_description.value_fn
+        data = self.coordinator.data
+        offshore = _has_offshore(data.sources)
         return {
             "forecast": [
-                {"start": local_iso(item.start), "share": value_fn(item)}
-                for item in self.coordinator.data.sources_from(dt_util.utcnow())
+                {"start": local_iso(item.start), "share": value_fn(item, offshore)}
+                for item in data.sources_from(dt_util.utcnow())
             ]
         }

@@ -55,6 +55,7 @@ async def test_setup_and_unload(
             "next_green",
             "forecast_end",
             "solar_share",
+            "wind_share",
             "wind_onshore_share",
             "wind_offshore_share",
             "green_now",

@@ -32,8 +32,9 @@ electricity is greenest.
   hour, with the forecast as an attribute.
 - **Greenest time** today and in the next 24 hours, and the **next green
   phase** with its length.
-- **Solar and wind shares** (onshore and offshore), each where Energy-Charts
-  has it for the country.
+- **Solar and wind shares**, each where Energy-Charts has it for the
+  country. Separate onshore and offshore wind sensors exist but start
+  disabled.
 - **Binary sensors** for automations: *Green now* and *Greenest now*.
 - **No account or token needed.** One entry per country. 27 countries had
   current data at the last check.
@@ -105,8 +106,9 @@ them up on the device page before copying the examples below.
 | Greenest time next 24 h | timestamp | The same for the next 24 hours, as far as the forecast reaches. |
 | Next green phase | timestamp | When the signal next turns green. While it is green, this is the phase after the current one. |
 | Solar share | % | Part of the consumption that solar power covers in the current interval. Not available for Norway. |
-| Onshore wind share | % | The same for wind power on land. Not available for Czechia and Slovakia. |
-| Offshore wind share | % | The same for wind power at sea. Only available for Belgium, Denmark, France, Germany, the Netherlands, Poland and Portugal. |
+| Wind share | % | The same for wind power, on land and at sea together. Not available for Czechia and Slovakia. |
+| Onshore wind share | % | Only the wind power on land. Not available for Czechia and Slovakia. Disabled by default. |
+| Offshore wind share | % | Only the wind power at sea. Only available for Belgium, Denmark, France, Germany, the Netherlands, Poland and Portugal. Disabled by default. |
 | Green now | on/off | On while the traffic signal is green. |
 | Greenest now | on/off | On when no interval of the next 24 hours has a higher share than the current one. |
 | Forecast until | timestamp | Diagnostic: end of the forecast. Disabled by default. |
@@ -191,7 +193,8 @@ in each of them.
 The solar and wind shares are parts of the renewable share. The rest comes
 from other renewables such as hydro and biomass. A sensor exists only where
 Energy-Charts has the data for the country (see the table above, checked on
-3 December 2026), and it appears with its first data.
+3 December 2026), and it appears with its first data. To see onshore and
+offshore wind separately, enable those two sensors on the device page.
 
 The integration fetches these shares separately from the signal. If that
 fetch fails, the shares keep their last values while those cover the current
@@ -199,8 +202,9 @@ interval. The other entities do not depend on it.
 
 Energy-Charts ends the solar data after sunset, and the integration shows
 0 % for the rest of the day. Wind data can end early as well: Portugal's
-offshore wind covers only the first hours of the day, and the sensor is
-unavailable after that.
+offshore wind covers only the first hours of the day. After that, the
+offshore sensor is unavailable, and so is the wind share, because a sum
+without offshore wind would be too low.
 
 ### Countries
 
