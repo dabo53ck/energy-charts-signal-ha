@@ -265,6 +265,23 @@ async def test_empty_answer_counts_as_failure(
     )
 
 
+async def test_answer_older_than_a_day_counts_as_failure(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """An API that only sends old data must not crash the update."""
+    frozen.move_to(datetime(2026, 12, 6, 12, 0, tzinfo=UTC))
+    mock_config_entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+    assert "Unexpected error" not in caplog.text
+    assert "only data older than a day" in caplog.text
+
+
 async def test_failure_after_the_forecast_ends(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
