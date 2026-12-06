@@ -109,7 +109,7 @@ them up on the device page before copying the examples below.
 | Offshore wind share | % | The same for wind power at sea. Only available for Belgium, Denmark, France, Germany, the Netherlands, Poland and Portugal. |
 | Green now | on/off | On while the traffic signal is green. |
 | Greenest now | on/off | On when no interval of the next 24 hours has a higher share than the current one. |
-| Forecast until | timestamp | Diagnostic: end of the forecast. |
+| Forecast until | timestamp | Diagnostic: end of the forecast. Disabled by default. |
 
 Home Assistant shows the timestamp sensors as a time or as "in 3 hours". A
 sensor is *unknown* when it has nothing to show. That is *Next green phase*

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The diagnostic sensor *Forecast until* is disabled by default in new
+  entries. Existing entries keep it.
+- The error shown when the forecast cannot be fetched is translated.
+
 ### Fixed
 
 - **An API that only sends data older than a day no longer breaks the

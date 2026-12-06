@@ -228,5 +228,10 @@
       "title": "Energy-Charts stopt met het eindpunt voor zon en wind",
       "description": "De API van Energy-Charts markeert het eindpunt voor de aandelen zon en wind als verouderd. Het blijft nog minstens zes maanden werken. Let op een update van de integratie."
     }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "De prognose kon niet worden opgehaald: {error}"
+    }
   }
 }

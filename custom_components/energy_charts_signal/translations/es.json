@@ -228,5 +228,10 @@
       "title": "Energy-Charts va a retirar el punto de acceso solar y eólico",
       "description": "La API de Energy-Charts marca como obsoleto el punto de acceso de las cuotas solar y eólica. Seguirá funcionando al menos seis meses. Estate atento a una actualización de la integración."
     }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "No se pudo obtener la previsión: {error}"
+    }
   }
 }

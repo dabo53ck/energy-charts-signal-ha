@@ -228,5 +228,10 @@
       "title": "Energy-Charts disattiverà l'endpoint di solare ed eolico",
       "description": "L'API di Energy-Charts contrassegna come deprecato l'endpoint delle quote di solare ed eolico. Continuerà a funzionare per almeno sei mesi. Tieni d'occhio gli aggiornamenti dell'integrazione."
     }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Impossibile recuperare la previsione: {error}"
+    }
   }
 }

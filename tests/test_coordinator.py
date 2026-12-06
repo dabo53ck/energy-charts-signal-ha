@@ -13,6 +13,7 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.energy_charts_signal.api import (
     SIGNAL_URL,
@@ -300,6 +301,14 @@ async def test_failure_after_the_forecast_ends(
     assert hass.states.get(entity_id(hass, "sensor", "share")).state == (
         STATE_UNAVAILABLE
     )
+    # The error is translatable and names the reason.
+    error = coordinator.last_exception
+    assert isinstance(error, UpdateFailed)
+    assert error.translation_domain == DOMAIN
+    assert error.translation_key == "update_failed"
+    assert error.translation_placeholders == {
+        "error": f"GET {SIGNAL_URL} answered HTTP 429 (retry after 120.0)"
+    }
 
 
 async def test_sources_failure_keeps_the_signal(

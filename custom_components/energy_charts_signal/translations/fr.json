@@ -228,5 +228,10 @@
       "title": "Energy-Charts va arrêter le point d'accès solaire et éolien",
       "description": "L'API d'Energy-Charts marque comme obsolète le point d'accès des parts solaire et éolienne. Il fonctionnera encore au moins six mois. Surveillez les mises à jour de l'intégration."
     }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Impossible de récupérer la prévision : {error}"
+    }
   }
 }

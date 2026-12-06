@@ -228,5 +228,10 @@
       "title": "Energy-Charts schaltet den Solar- und Wind-Endpunkt ab",
       "description": "Die Energy-Charts-API markiert den Endpunkt für den Solar- und Windanteil als veraltet. Er funktioniert noch mindestens sechs Monate. Achte auf ein Update der Integration."
     }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Die Prognose konnte nicht abgerufen werden: {error}"
+    }
   }
 }
