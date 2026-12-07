@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.1.0-rc.5] - 2026-12-07
+
 ### Added
 
 - **Other renewable share.** A new sensor shows the rest of the renewable
