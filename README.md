@@ -219,9 +219,12 @@ in each of them.
 The solar and wind shares are parts of the renewable share. *Other
 renewable share* is the rest: renewable share minus solar and wind. In
 Germany that is mostly biomass, in Austria and Norway hydro. Together the
-three add up to the renewable share. A sensor exists only where
-Energy-Charts has the data for the country (see the table above, checked on
-3 December 2026), and it appears with its first data. To see onshore and
+three add up to the renewable share, give or take a few tenths of a
+percentage point: Energy-Charts updates the shares and the signal at
+different times, so right after new data comes out the two can briefly
+differ. A sensor exists only where Energy-Charts has the data for the
+country (see the table above, checked on 3 December 2026), and it appears
+with its first data. To see onshore and
 offshore wind separately, enable those two sensors on the device page.
 
 The integration fetches these shares separately from the signal. If that
