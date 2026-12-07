@@ -166,6 +166,29 @@ For a threshold of your own, use the **Threshold** helper (**Settings →
 Devices & services → Helpers → Create helper → Threshold**) on the
 *Renewable share* sensor.
 
+### Which entity for an automation?
+
+| You want to | Use |
+|---|---|
+| Run something at the best time of the day | *Greenest now* or *Greenest time today* |
+| Run something whenever the share is high enough for you | A **Threshold** helper on *Renewable share* |
+| Know whether the share is high for your country | *Traffic signal* or *Green now* |
+
+Do not build an automation on the traffic signal alone. Energy-Charts sets
+it relative to what is usual in the country, does not publish the
+thresholds, and moves them. In a week with little wind and sun the signal
+stays red: in Germany it was red from 3 to 7 December 2026 without a break,
+so an automation waiting for green never ran. *Greenest now* still turned
+on for the best hours of each of those days.
+
+The forecast itself is reliable enough for this. A check for Germany over
+eleven days (27 November to 7 December 2026) compared it with what
+Energy-Charts measured afterwards. The four hours a day that the forecast
+of the day before named as best had a renewable share of 45.8 %. The four
+hours that really were best had 46.0 %, and the average of all hours was
+34.9 %. The shown share was about 2 percentage points above the measured
+one.
+
 ### Green now or Greenest now?
 
 *Green now* follows the traffic signal. *Greenest now* compares the current
@@ -183,7 +206,8 @@ day. On a green day, *Green now* is on for hours while *Greenest now* waits
 for the peak.
 
 Use *Green now* for things that can run whenever electricity is green, such
-as heating water. Use *Greenest now* for something that has to run today
+as heating water. Where the signal is rarely green, use a Threshold helper
+instead. Use *Greenest now* for something that has to run today
 anyway, so it runs at the best time still ahead.
 
 As long as the forecast ends at midnight, *Greenest now* compares only with
@@ -230,19 +254,6 @@ them until Energy-Charts sends data for the current time.
 The entity IDs are those of an English Home Assistant with the entry
 "Energy-Charts Germany". Replace them with yours.
 
-Start the dishwasher when the signal turns green:
-
-```yaml
-triggers:
-  - trigger: state
-    entity_id: binary_sensor.energy_charts_germany_green_now
-    to: "on"
-actions:
-  - action: switch.turn_on
-    target:
-      entity_id: switch.dishwasher
-```
-
 Run the washing machine at the best time still ahead, once it is loaded
 (`input_boolean.washing_machine_loaded` is a toggle helper you create):
 
@@ -266,6 +277,19 @@ actions:
   - action: input_boolean.turn_off
     target:
       entity_id: input_boolean.washing_machine_loaded
+```
+
+Start the dishwasher when the renewable share rises above 50 %:
+
+```yaml
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.energy_charts_germany_renewable_share
+    above: 50
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.dishwasher
 ```
 
 Send the greenest time of the day every morning:
@@ -345,6 +369,10 @@ Ideas are welcome as a
 ## Known limitations
 
 - The values apply to a whole country. The postal code has no effect yet.
+- The traffic signal can stay red for days or weeks, see
+  [Which entity for an automation?](#which-entity-for-an-automation)
+- The shown share is a forecast. In a check over eleven days it was about
+  2 percentage points above the measured value.
 - Forecasts change: the values for the next day can move by more than ten
   percentage points between afternoon and evening.
 - The API limits requests per IP address. Several entries behind one IP are
