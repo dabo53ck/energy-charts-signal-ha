@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The *Wind share* sensor shows a wind power icon instead of the default
+  eye.
+
 ## [v0.1.0-rc.4] - 2026-12-06
 
 ### Added

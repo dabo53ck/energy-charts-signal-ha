@@ -42,6 +42,9 @@
       "solar_share": {
         "default": "mdi:solar-power"
       },
+      "wind_share": {
+        "default": "mdi:wind-power"
+      },
       "wind_onshore_share": {
         "default": "mdi:wind-turbine"
       },

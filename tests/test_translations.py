@@ -65,3 +65,11 @@ def test_translation_is_complete(language: str) -> None:
         for other in LANGUAGES
     }
     assert len(names) == len(LANGUAGES)
+
+
+def test_every_entity_has_an_icon() -> None:
+    """Every named entity has an icon; without one, the frontend shows an eye."""
+    entities = _load(COMPONENT / "strings.json")["entity"]
+    icons = _load(COMPONENT / "icons.json")["entity"]
+    for platform, keys in entities.items():
+        assert set(keys) == set(icons.get(platform, {})), platform
