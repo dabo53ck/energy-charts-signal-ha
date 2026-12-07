@@ -483,4 +483,6 @@ async def test_store_with_unknown_values_loads(
     assert data.substitute is True
     assert data.intervals[0].signal is None
     assert data.sources[0].solar == 1.0
+    # Stored before the renewable share was kept with the sources.
+    assert data.sources[0].renewable is None
     assert hass.states.get(entity_id(hass, "sensor", "signal")).state == "unknown"

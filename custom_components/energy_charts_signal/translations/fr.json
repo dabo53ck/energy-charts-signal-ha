@@ -224,6 +224,14 @@
             "name": "Prévision"
           }
         }
+      },
+      "other_share": {
+        "name": "Part autres renouvelables",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prévision"
+          }
+        }
       }
     }
   },

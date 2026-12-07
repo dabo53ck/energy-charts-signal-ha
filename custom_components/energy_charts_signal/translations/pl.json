@@ -224,6 +224,14 @@
             "name": "Prognoza"
           }
         }
+      },
+      "other_share": {
+        "name": "Udział pozostałych OZE",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognoza"
+          }
+        }
       }
     }
   },

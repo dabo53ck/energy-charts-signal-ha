@@ -55,6 +55,7 @@ async def test_diagnostics_redacts_the_postal_code(
     sources = result["sources"]
     assert sources["last_fetch_failed"] is False
     assert sources["current"]["solar"] is not None
+    assert sources["current"]["renewable"] is not None
 
 
 async def test_diagnostics_without_current_values(
