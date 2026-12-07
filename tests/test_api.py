@@ -127,6 +127,7 @@ def test_parse_sources_pads_solar_with_zero() -> None:
     assert last.solar == 0.0
     assert last.wind_onshore == data["wind_onshore_share"][-1]
     assert last.wind_offshore == data["wind_offshore_share"][-1]
+    assert last.renewable == data["ren_share"][-1]
     assert last.end - last.start == timedelta(minutes=15)
     assert forecast.substitute is False
     assert forecast.deprecated is False
@@ -158,6 +159,7 @@ def test_parse_sources_missing_series_stay_unknown() -> None:
     first, second = forecast.intervals
     assert (first.solar, first.wind_onshore) == (None, 3.5)
     assert (second.solar, second.wind_onshore) == (None, None)
+    assert first.renewable is None
     assert forecast.substitute is True
     assert forecast.deprecated is True
 

@@ -95,13 +95,19 @@ class SignalForecast:
 
 @dataclass(frozen=True, slots=True)
 class SourceInterval:
-    """Solar and wind parts of the renewable share in one interval, in percent."""
+    """Solar and wind parts of the renewable share in one interval, in percent.
+
+    ``renewable`` is the whole renewable share as this endpoint sends it. For
+    the current interval and the forecast it equals the share of the signal;
+    only past intervals differ, the signal replaces them with measured values.
+    """
 
     start: datetime
     end: datetime
     solar: float | None
     wind_onshore: float | None
     wind_offshore: float | None
+    renewable: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,6 +223,7 @@ def parse_sources(data: Any) -> SourceForecast:
     solar = _series(data, "solar_share")
     onshore = _series(data, "wind_onshore_share")
     offshore = _series(data, "wind_offshore_share")
+    renewable = _series(data, "ren_share")
 
     def at(series: Sequence[Any], index: int) -> float | None:
         return _number(series[index]) if index < len(series) else None
@@ -232,6 +239,7 @@ def parse_sources(data: Any) -> SourceForecast:
                 solar=at(solar, index) if index < len(solar) or not solar else 0.0,
                 wind_onshore=at(onshore, index),
                 wind_offshore=at(offshore, index),
+                renewable=at(renewable, index),
             )
         )
     return SourceForecast(

@@ -50,6 +50,9 @@
       },
       "wind_offshore_share": {
         "default": "mdi:wind-turbine"
+      },
+      "other_share": {
+        "default": "mdi:leaf-circle-outline"
       }
     }
   }

@@ -58,6 +58,7 @@ async def test_setup_and_unload(
             "wind_share",
             "wind_onshore_share",
             "wind_offshore_share",
+            "other_share",
             "green_now",
             "greenest_now",
         )

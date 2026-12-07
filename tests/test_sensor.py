@@ -12,12 +12,17 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from custom_components.energy_charts_signal.api import parse_signal, parse_sources
+from custom_components.energy_charts_signal.api import (
+    SourceInterval,
+    parse_signal,
+    parse_sources,
+)
 from custom_components.energy_charts_signal.const import DOMAIN
 from custom_components.energy_charts_signal.sensor import (
     SIGNAL_STATES,
     EcsForecastEndSensor,
     EcsShareSensor,
+    _other,
 )
 
 from .conftest import (
@@ -301,6 +306,16 @@ async def test_source_shares(
     wind = round(now.wind_onshore + now.wind_offshore, 1)
     assert float(_state(hass, "wind_share")) == wind
     assert _attrs(hass, "wind_share")["forecast"][0]["share"] == wind
+    # The rest of the renewable share: hydro, biomass and the like.
+    assert now.renewable is not None
+    assert now.solar is not None
+    other = round(now.renewable - now.solar - wind, 1)
+    assert float(_state(hass, "other_share")) == other
+    other_forecast = _attrs(hass, "other_share")["forecast"]
+    assert isinstance(other_forecast, list)
+    assert other_forecast[0]["share"] == other
+    # After sunset too: solar counts as 0 %.
+    assert other_forecast[-1]["share"] is not None
     forecast = _attrs(hass, "solar_share")["forecast"]
     assert isinstance(forecast, list)
     assert forecast[0] == {
@@ -335,6 +350,11 @@ async def test_no_offshore_wind_for_austria(
     forecast = _attrs(hass, "wind_share", "at")["forecast"]
     assert isinstance(forecast, list)
     assert all(point["share"] is not None for point in forecast)
+    assert now.renewable is not None
+    assert now.solar is not None
+    assert float(_state(hass, "other_share", "at")) == round(
+        now.renewable - now.solar - now.wind_onshore, 1
+    )
 
     # A later update with offshore values does not matter before it has them.
     await entry.runtime_data.coordinator.async_refresh()
@@ -355,6 +375,7 @@ async def test_no_offshore_wind_for_austria(
         ("solar_share", "wind_share"),
         ("wind_onshore_share", "solar_share"),
         ("wind_share", "solar_share"),
+        ("other_share", "solar_share"),
     ],
 )
 async def test_no_sensor_for_a_series_the_api_does_not_have(
@@ -367,7 +388,8 @@ async def test_no_sensor_for_a_series_the_api_does_not_have(
 ) -> None:
     """The API sends null for such a series: no sensor that is never available."""
     sources = sources_answer()
-    sources[missing.replace("wind_share", "wind_onshore_share")] = None
+    series = {"wind_share": "wind_onshore_share", "other_share": "ren_share"}
+    sources[series.get(missing, missing)] = None
     mock_country(aioclient_mock, sources=sources)
     await setup_entry(hass, mock_config_entry)
     registry = er.async_get(hass)
@@ -393,7 +415,13 @@ async def test_offshore_wind_added_once_known(
     mock_country(aioclient_mock, sources_status=500)
     await setup_entry(hass, mock_config_entry)
     registry = er.async_get(hass)
-    keys = ("solar_share", "wind_share", "wind_onshore_share", "wind_offshore_share")
+    keys = (
+        "solar_share",
+        "wind_share",
+        "wind_onshore_share",
+        "wind_offshore_share",
+        "other_share",
+    )
     for key in keys:
         assert registry.async_get_entity_id("sensor", DOMAIN, f"de_{key}") is None
 
@@ -480,3 +508,36 @@ async def test_wind_share_unknown_when_offshore_ends_early(
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert _state(hass, "wind_share") == STATE_UNAVAILABLE
+    # Without the wind share, the rest is unknown as well.
+    assert _state(hass, "other_share") == STATE_UNAVAILABLE
+
+
+def _source(**shares: float | None) -> SourceInterval:
+    values: dict[str, float | None] = {
+        "solar": 1.0,
+        "wind_onshore": 2.0,
+        "wind_offshore": None,
+        "renewable": 10.0,
+    }
+    values.update(shares)
+    return SourceInterval(start=NOW, end=NOW + timedelta(minutes=15), **values)
+
+
+@pytest.mark.parametrize(
+    ("item", "offshore", "expected"),
+    [
+        (_source(), False, 7.0),
+        (_source(wind_offshore=0.5), True, 6.5),
+        # Rounded parts can add up to slightly more than the whole.
+        (_source(renewable=2.9), False, 0.0),
+        (_source(renewable=None), False, None),
+        (_source(solar=None), False, None),
+        (_source(wind_onshore=None), False, None),
+        (_source(), True, None),
+    ],
+)
+def test_other_share(
+    item: SourceInterval, offshore: bool, expected: float | None
+) -> None:
+    """The renewable share minus solar and wind, never below 0 %."""
+    assert _other(item, offshore) == expected

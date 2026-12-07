@@ -170,6 +170,7 @@ def _to_stored(data: CountryData) -> dict[str, Any]:
                 "solar": item.solar,
                 "wind_onshore": item.wind_onshore,
                 "wind_offshore": item.wind_offshore,
+                "renewable": item.renewable,
             }
             for item in data.sources
         ],
@@ -202,6 +203,8 @@ def _from_stored(data: Mapping[str, Any]) -> CountryData:
                 solar=_opt_float(item["solar"]),
                 wind_onshore=_opt_float(item["wind_onshore"]),
                 wind_offshore=_opt_float(item["wind_offshore"]),
+                # Missing in forecasts stored by v0.1.0-rc.4 and older.
+                renewable=_opt_float(item.get("renewable")),
             )
             for item in data["sources"]
         ),

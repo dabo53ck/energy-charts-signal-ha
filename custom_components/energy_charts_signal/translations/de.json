@@ -224,6 +224,14 @@
             "name": "Prognose"
           }
         }
+      },
+      "other_share": {
+        "name": "Sonstiger Ökostromanteil",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          }
+        }
       }
     }
   },

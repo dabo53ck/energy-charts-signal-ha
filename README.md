@@ -34,8 +34,8 @@ electricity is greenest.
 - **Greenest time** today and in the next 24 hours, and the **next green
   phase** with its length.
 - **Solar and wind shares**, each where Energy-Charts has it for the
-  country. Separate onshore and offshore wind sensors exist but start
-  disabled.
+  country, and the **other renewables** such as hydro and biomass. Separate
+  onshore and offshore wind sensors exist but start disabled.
 - **Binary sensors** for automations: *Green now* and *Greenest now*.
 - **No account or token needed.** One entry per country. 27 countries had
   current data at the last check.
@@ -110,6 +110,7 @@ them up on the device page before copying the examples below.
 | Wind share | % | The same for wind power, on land and at sea together. Not available for Czechia and Slovakia. |
 | Onshore wind share | % | Only the wind power on land. Not available for Czechia and Slovakia. Disabled by default. |
 | Offshore wind share | % | Only the wind power at sea. Only available for Belgium, Denmark, France, Germany, the Netherlands, Poland and Portugal. Disabled by default. |
+| Other renewable share | % | The rest of the renewable share: hydro, biomass and geothermal power. Not available for Czechia and Slovakia. |
 | Green now | on/off | On while the traffic signal is green. |
 | Greenest now | on/off | On when no interval of the next 24 hours has a higher share than the current one. |
 | Forecast until | timestamp | Diagnostic: end of the forecast. Disabled by default. |
@@ -131,7 +132,7 @@ Attributes:
 | Greenest time … | `window_end` | Until when the sensor looked: midnight, or 24 hours after the start of the current quarter hour. |
 | Greenest time … | `window_complete` | `true` when the forecast covers that whole time. `false` when it ends earlier; a greener time can then still show up once the forecast grows. |
 | Next green phase | `end`, `duration_minutes` | End and length of the phase. |
-| Solar, wind shares | `forecast` | List of `{start, share}`. Not recorded. |
+| Solar, wind, other shares | `forecast` | List of `{start, share}`. Not recorded. |
 | Green now | `until` | End of the current green phase. |
 | Greenest now | `share`, `best_share_24h` | Share now and the best share in the next 24 hours. |
 
@@ -191,8 +192,10 @@ in each of them.
 
 ### Solar and wind
 
-The solar and wind shares are parts of the renewable share. The rest comes
-from other renewables such as hydro and biomass. A sensor exists only where
+The solar and wind shares are parts of the renewable share. *Other
+renewable share* is the rest: renewable share minus solar and wind. In
+Germany that is mostly biomass, in Austria and Norway hydro. Together the
+three add up to the renewable share. A sensor exists only where
 Energy-Charts has the data for the country (see the table above, checked on
 3 December 2026), and it appears with its first data. To see onshore and
 offshore wind separately, enable those two sensors on the device page.
@@ -204,8 +207,8 @@ interval. The other entities do not depend on it.
 Energy-Charts ends the solar data after sunset, and the integration shows
 0 % for the rest of the day. Wind data can end early as well: Portugal's
 offshore wind covers only the first hours of the day. After that, the
-offshore sensor is unavailable, and so is the wind share, because a sum
-without offshore wind would be too low.
+offshore sensor is unavailable, and so are the wind share and the other
+renewable share, because a sum without offshore wind would be wrong.
 
 ### Countries
 
@@ -299,6 +302,11 @@ Planned, without a date:
   for two or three hours, while *Greenest time* names a single interval. The
   plan is a sensor or action that finds the best window of a chosen length
   in the next 24 hours.
+- **Hydro, biomass and geothermal one by one.** *Other renewable share*
+  puts them together. Energy-Charts has them separately, but only as
+  measured values about an hour old and without a forecast. Separate
+  sensors, disabled by default, would show them for countries like Norway
+  or Austria where hydro is most of the renewable share.
 
 Ideas are welcome as a
 [feature request](https://github.com/dabo53ck/energy-charts-signal-ha/issues/new/choose).

@@ -224,6 +224,14 @@
             "name": "Previsión"
           }
         }
+      },
+      "other_share": {
+        "name": "Cuota de otras renovables",
+        "state_attributes": {
+          "forecast": {
+            "name": "Previsión"
+          }
+        }
       }
     }
   },

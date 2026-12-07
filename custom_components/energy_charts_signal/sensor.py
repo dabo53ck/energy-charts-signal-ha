@@ -1,4 +1,4 @@
-"""Sensors: renewable share, traffic signal, solar and wind, greenest times."""
+"""Sensors: renewable share, traffic signal, the parts of the share, greenest times."""
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ SIGNAL_STATES: dict[int, str] = {
 
 @dataclass(frozen=True, kw_only=True)
 class EcsSourceSensorDescription(SensorEntityDescription):
-    """The share of one source (solar, wind) in the current interval.
+    """The share of one source (solar, wind, other) in the current interval.
 
     ``value_fn`` gets the interval and whether the country has offshore wind.
     """
@@ -71,6 +71,18 @@ def _wind(item: SourceInterval, offshore: bool) -> float | None:
     if item.wind_offshore is None:
         return None if offshore else item.wind_onshore
     return round(item.wind_onshore + item.wind_offshore, 1)
+
+
+def _other(item: SourceInterval, offshore: bool) -> float | None:
+    """The renewable share minus solar and wind: hydro, biomass and the like.
+
+    Unknown while a part is missing. Each part is rounded to one decimal, so
+    the difference can come out slightly below 0 when the rest is near 0.
+    """
+    wind = _wind(item, offshore)
+    if item.renewable is None or item.solar is None or wind is None:
+        return None
+    return max(0.0, round(item.renewable - item.solar - wind, 1))
 
 
 def _has_offshore(sources: tuple[SourceInterval, ...]) -> bool:
@@ -97,6 +109,10 @@ SOURCE_SENSORS: tuple[EcsSourceSensorDescription, ...] = (
         key="wind_offshore_share",
         value_fn=lambda item, _: item.wind_offshore,
         entity_registry_enabled_default=False,
+    ),
+    EcsSourceSensorDescription(
+        key="other_share",
+        value_fn=_other,
     ),
 )
 
@@ -379,7 +395,7 @@ class EcsForecastEndSensor(EcsEntity, SensorEntity):
 
 
 class EcsSourceSensor(EcsEntity, SensorEntity):
-    """Share of solar or wind power in the current interval, with the forecast."""
+    """Share of solar, wind or other renewables now, with the forecast."""
 
     entity_description: EcsSourceSensorDescription
     _attr_native_unit_of_measurement = PERCENTAGE

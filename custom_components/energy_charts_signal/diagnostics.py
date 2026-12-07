@@ -60,6 +60,7 @@ async def async_get_config_entry_diagnostics(
                 "solar": source.solar,
                 "wind_onshore": source.wind_onshore,
                 "wind_offshore": source.wind_offshore,
+                "renewable": source.renewable,
             },
         },
     }

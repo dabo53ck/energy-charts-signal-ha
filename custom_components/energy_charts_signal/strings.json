@@ -224,6 +224,14 @@
             "name": "Forecast"
           }
         }
+      },
+      "other_share": {
+        "name": "Other renewable share",
+        "state_attributes": {
+          "forecast": {
+            "name": "Forecast"
+          }
+        }
       }
     }
   },

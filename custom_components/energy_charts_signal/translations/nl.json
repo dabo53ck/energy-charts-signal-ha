@@ -224,6 +224,14 @@
             "name": "Prognose"
           }
         }
+      },
+      "other_share": {
+        "name": "Aandeel overig hernieuwbaar",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          }
+        }
       }
     }
   },

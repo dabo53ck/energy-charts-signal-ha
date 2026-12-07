@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Other renewable share.** A new sensor shows the rest of the renewable
+  share after solar and wind: hydro, biomass and the like. With solar and
+  wind it adds up to the renewable share.
+
 ### Fixed
 
 - The *Wind share* sensor shows a wind power icon instead of the default
