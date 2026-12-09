@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The Marketplace (HACS) offers the integration only in the countries it
+  supports. Kosovo is not on the list, because the Marketplace (HACS) only
+  knows ISO country codes.
+
 ## [v0.1.0-rc.5] - 2026-12-07
 
 ### Added
