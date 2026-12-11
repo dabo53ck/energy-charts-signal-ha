@@ -9,8 +9,8 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - The Marketplace (HACS) offers the integration only in the countries it
-  supports. Kosovo is not on the list, because the Marketplace (HACS) only
-  knows ISO country codes.
+  supports (#21). Kosovo is not on the list, because the Marketplace (HACS)
+  only knows ISO country codes.
 
 ## [v0.1.0-rc.5] - 2026-12-07
 
@@ -18,25 +18,25 @@ All notable changes to this project are documented here. The format follows
 
 - **Other renewable share.** A new sensor shows the rest of the renewable
   share after solar and wind: hydro, biomass and the like. With solar and
-  wind it adds up to the renewable share.
+  wind it adds up to the renewable share (#17).
 
 ### Fixed
 
 - The *Wind share* sensor shows a wind power icon instead of the default
-  eye.
+  eye (#16).
 
 ## [v0.1.0-rc.4] - 2026-12-06
 
 ### Added
 
 - **Wind share.** A new sensor shows onshore and offshore wind together. In
-  countries without offshore wind it equals the onshore share.
+  countries without offshore wind it equals the onshore share (#13).
 
 ### Changed
 
 - The sensors *Onshore wind share* and *Offshore wind share* are disabled by
-  default in new entries. Existing entries keep them; enable or disable them
-  on the device page.
+  default in new entries (#13). Existing entries keep them; enable or
+  disable them on the device page.
 
 ## [v0.1.0-rc.3] - 2026-12-06
 
