@@ -6,69 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Changed
-
-- The Marketplace (HACS) offers the integration only in the countries it
-  supports (#21). Kosovo is not on the list, because the Marketplace (HACS)
-  only knows ISO country codes.
-
-## [v0.1.0-rc.5] - 2026-12-07
-
-### Added
-
-- **Other renewable share.** A new sensor shows the rest of the renewable
-  share after solar and wind: hydro, biomass and the like. With solar and
-  wind it adds up to the renewable share (#17).
-
-### Fixed
-
-- The *Wind share* sensor shows a wind power icon instead of the default
-  eye (#16).
-
-## [v0.1.0-rc.4] - 2026-12-06
-
-### Added
-
-- **Wind share.** A new sensor shows onshore and offshore wind together. In
-  countries without offshore wind it equals the onshore share (#13).
-
-### Changed
-
-- The sensors *Onshore wind share* and *Offshore wind share* are disabled by
-  default in new entries (#13). Existing entries keep them; enable or
-  disable them on the device page.
-
-## [v0.1.0-rc.3] - 2026-12-06
-
-### Changed
-
-- The diagnostic sensor *Forecast until* is disabled by default in new
-  entries. Existing entries keep it.
-- The error shown when the forecast cannot be fetched is translated.
-
-### Fixed
-
-- **An API that only sends data older than a day no longer breaks the
-  update.** The integration now treats such an answer like a failed fetch.
-
-## [v0.1.0-rc.2] - 2026-12-04
-
-### Added
-
-- French, Dutch, Spanish, Italian and Polish translations.
-
-### Changed
-
-- **Action needed:** the `signal` in the attribute `forecast` and in the
-  attributes of the *Greenest time* sensors is now `green`, `yellow`, `red`
-  or `grid_congestion` instead of a number. Templates that compare it with
-  `2` need `green` instead. The raw number stays in the attribute `code` of
-  the *Traffic signal* sensor.
-- Home Assistant no longer records the attribute `generated_at`. It changes
-  with every fetch, which wrote a new entry for the diagnostic sensor
-  *Forecast until* every 15 minutes.
-
-## [v0.1.0-rc.1] - 2026-12-03
+## [v0.1.0] - 2026-12-11
 
 ### Added
 
@@ -82,8 +20,11 @@ All notable changes to this project are documented here. The format follows
 - **Binary sensors for automations.** *Green now* is on while the signal is
   green, *Greenest now* when no interval of the next 24 hours has a higher
   share.
-- **Solar and wind shares.** Solar, onshore wind and offshore wind, each for
-  the countries Energy-Charts has it for.
+- **Solar, wind and other renewable shares.** Solar and wind, each for the
+  countries Energy-Charts has them for, and the rest of the renewable share,
+  such as hydro and biomass (#13, #17). Together they add up to the
+  renewable share. Separate onshore and offshore wind sensors are disabled
+  by default.
 - **Setup without an account.** Pick the country; an optional postal code is
   sent along for the local-grid signal Energy-Charts plans. A country
   without current data is refused with a message.
@@ -92,4 +33,7 @@ All notable changes to this project are documented here. The format follows
 - **Diagnostics, debug log and repairs.** Diagnostics and the debug log
   never contain the postal code. A repair issue tells when Energy-Charts
   announces the end of an endpoint.
-- English and German translations.
+- The Marketplace (HACS) offers the integration only in the countries it
+  supports (#21). Kosovo is not on the list, because the Marketplace (HACS)
+  only knows ISO country codes.
+- English, German, French, Dutch, Spanish, Italian and Polish translations.
