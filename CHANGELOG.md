@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.2.0-rc.4] - 2026-12-12
+
+### Fixed
+
+- Cards no longer reach into the card below them. The *Best time* card
+  shows a time tomorrow without breaking it over two lines.
+
 ## [v0.2.0-rc.3] - 2026-12-12
 
 ### Fixed

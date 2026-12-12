@@ -501,7 +501,9 @@ function markedItem(country, items) {
 // ---------- base element ----------
 
 const BASE_CSS = `
-  :host { display: block; }
+  /* Fill the grid cell; whatever does not fit is clipped, never drawn over
+     the next card. */
+  :host { display: block; height: 100%; }
   ha-card { height: 100%; box-sizing: border-box; padding: 12px 16px; display: flex; flex-direction: column; cursor: pointer; overflow: hidden; }
   ha-card:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   .name { font-size: 16px; font-weight: 500; color: var(--primary-text-color); }
@@ -661,7 +663,7 @@ class EcsElement extends HTMLElement {
 // ---------- badges ----------
 
 const BADGE_CSS = `
-  :host { display: inline-block; }
+  :host { display: inline-block; height: auto; }
   .badge { display: inline-flex; align-items: center; gap: 8px; height: var(--ha-badge-size, 36px); min-width: var(--ha-badge-size, 36px); padding: 0 12px 0 10px; box-sizing: border-box; border-radius: var(--ha-badge-border-radius, 18px); background: var(--ha-card-background, var(--card-background-color, #fff)); border: 1px solid var(--ha-card-border-color, var(--divider-color, #e0e0e0)); color: var(--primary-text-color); cursor: pointer; font-family: inherit; }
   .badge:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   .lines { display: flex; flex-direction: column; line-height: 1.15; text-align: start; }
@@ -724,7 +726,8 @@ class EcsBestTimeBadge extends EcsBadge {
 // ---------- small cards ----------
 
 const TILE_CSS = `
-  ha-card { padding: 10px; justify-content: center; }
+  ha-card { padding: 0 10px; justify-content: center; min-height: 56px; box-sizing: border-box; }
+  ha-card.with-strip { padding: 10px; min-height: 120px; }
   .tile { display: flex; gap: 10px; align-items: center; min-width: 0; }
   .tic { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
   .t1 { font-size: 14px; font-weight: 500; color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -756,7 +759,8 @@ class EcsTileCard extends EcsElement {
     const line = nextLine(hass, country);
     let inner = `<div class="tile"><span class="tic" style="background:color-mix(in srgb, ${color} 20%, transparent)">${houseIcon(hass, country.signal)}</span><div class="lines"><div class="t1">${esc(signalWord(hass, country, country.signal))} · ${esc(formatShare(hass, country.share))}</div><div class="t2">${dot(hass, line.dot)}${esc(line.text)}</div></div></div>`;
     if (this._config.show_strip) inner += this.strip(hass, country);
-    return this.card(country, "share", inner, `${country.name}, ${signalWord(hass, country, country.signal)}, ${line.text}`);
+    const html = this.card(country, "share", inner, `${country.name}, ${signalWord(hass, country, country.signal)}, ${line.text}`);
+    return this._config.show_strip ? html.replace("<ha-card ", '<ha-card class="with-strip" ') : html;
   }
 
   strip(hass, country) {
@@ -788,7 +792,7 @@ class EcsTileCard extends EcsElement {
 }
 
 const BEST_CSS = `
-  .big { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; color: var(--primary-text-color); }
+  .big { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; color: var(--primary-text-color); white-space: nowrap; }
   .big .time { font-size: 30px; font-weight: 500; line-height: 1.1; }
   .big .pct { font-size: 22px; }
   .meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--secondary-text-color); margin-top: 2px; }
@@ -818,7 +822,9 @@ class EcsBestTimeCard extends EcsElement {
       return this.card(country, "greenest_now", inner);
     }
     const best = country.best;
-    const inner = `${head}<div class="big"><span class="time">${esc(formatWhen(hass, best.time))}</span><span class="pct">${esc(formatShare(hass, best.share))}</span></div><div class="meta"><span>${esc(formatIn(hass, best.time))}</span><span>${dot(hass, best.signal)}${esc(signalWord(hass, country, best.signal))}</span></div>${nowLine}`;
+    // The big line shows only the time; "tomorrow" goes into the small line.
+    const day = dayOffset(hass, best.time) === 0 ? "" : `${formatWhen(hass, best.time).replace(formatTime(hass, best.time), "").trim()}, `;
+    const inner = `${head}<div class="big"><span class="time">${esc(formatTime(hass, best.time))}</span><span class="pct">${esc(formatShare(hass, best.share))}</span></div><div class="meta"><span>${esc(day + formatIn(hass, best.time))}</span><span>${dot(hass, best.signal)}${esc(signalWord(hass, country, best.signal))}</span></div>${nowLine}`;
     return this.card(country, "greenest_24h", inner, `${bestLabel(hass, country)} ${formatWhen(hass, best.time)}`);
   }
 }
