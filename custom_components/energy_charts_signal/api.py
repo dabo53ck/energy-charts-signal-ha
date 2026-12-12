@@ -11,10 +11,12 @@ a token:
   (version 1) returns the solar and wind parts of that share. Its version 2
   answered HTTP 500 for months (checked 2026-11-29 to 2026-12-03).
 
-Rate limits are per client IP and endpoint (``/signal`` 20 per minute,
-others mostly 2 per minute); an exceeded limit is answered with HTTP 429
-and ``Retry-After``. The data is licensed CC BY 4.0, attribution
-"energy-charts.info".
+Rate limits apply per client IP and endpoint and also depend on the
+server load; an exceeded limit is answered with HTTP 429 and
+``Retry-After``. The API documentation names 20 requests per minute for
+``/signal``. With 27 entries behind one IP, 4 of 27 fetches of
+``/ren_share_forecast`` got HTTP 429. The data is licensed CC BY 4.0,
+attribution "energy-charts.info".
 """
 
 from __future__ import annotations
