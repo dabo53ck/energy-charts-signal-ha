@@ -440,9 +440,16 @@ function barChart(hass, uid, items, opts) {
     // Kept 5 px inside the edges, so the triangle is never cut in half.
     const mx = Math.min(width - 5, Math.max(5, x(marker.start) + (x(marker.end) - x(marker.start)) / 2));
     const my = height - (plot * Math.max(0, marker.share)) / top;
-    const anchor = mx < 60 ? "start" : mx > width - 60 ? "end" : "middle";
+    let anchor = mx < 60 ? "start" : mx > width - 60 ? "end" : "middle";
+    let lx = mx;
+    // Move the label off the dashed now line when they would meet.
+    const nx = nowLine ? x(new Date()) : -1000;
+    if (anchor === "middle" && Math.abs(mx - nx) < 45) {
+      anchor = mx >= nx ? "start" : "end";
+      lx = mx >= nx ? nx + 4 : nx - 4;
+    }
     out += `<path d="M${(mx - 5).toFixed(1)} ${(my - 10).toFixed(1)} l5 6 l5 -6z" fill="var(--primary-text-color)"/>`;
-    out += `<text x="${mx.toFixed(1)}" y="${(my - 14).toFixed(1)}" class="mark" text-anchor="${anchor}">${esc(marker.label)}</text>`;
+    out += `<text x="${lx.toFixed(1)}" y="${(my - 14).toFixed(1)}" class="mark" text-anchor="${anchor}">${esc(marker.label)}</text>`;
   }
   if (nowLine) {
     const nx = x(new Date());
@@ -519,6 +526,7 @@ const BASE_CSS = `
   .placeholder { color: var(--secondary-text-color); font-size: 14px; padding: 4px 0; cursor: default; }
   .icon { flex: none; }
   .credit { font-size: 10px; color: var(--secondary-text-color); text-align: right; margin-top: 4px; }
+  .content { display: flex; flex-direction: column; }
 `;
 
 let uidCounter = 0;
@@ -563,6 +571,8 @@ class EcsElement extends HTMLElement {
       const box = entries[0].contentRect;
       if (Math.abs(box.width - this._size.width) > 1) {
         this._size = { width: box.width, height: this.rowsHeight() };
+        this._extra = 0;
+        this._fitRuns = 0;
         this._signature = "";
         this._update();
       }
@@ -625,7 +635,29 @@ class EcsElement extends HTMLElement {
   // ha-card that opens the more-info dialog of `key` on tap or Enter.
   card(country, key, inner, label) {
     const entityId = country.ids[key] || country.ids.share;
-    return `<ha-card role="button" tabindex="0" aria-label="${esc(label || country.name)}" data-more-info="${esc(entityId)}">${inner}</ha-card>`;
+    return `<ha-card role="button" tabindex="0" aria-label="${esc(label || country.name)}" data-more-info="${esc(entityId)}"><div class="content">${inner}</div></ha-card>`;
+  }
+
+  // Chart cards: after drawing, give the charts the space the text left over
+  // (or take back what it needs when a legend wraps). Text height depends on
+  // the width only, so this settles after one more render.
+  fit() {
+    const card = this.shadowRoot.querySelector("ha-card");
+    const content = card?.querySelector(".content");
+    if (!card || !content || (this._fitRuns || 0) >= 3) return;
+    const style = getComputedStyle(card);
+    const inner = card.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    const slack = Math.floor(inner - content.offsetHeight);
+    if (Math.abs(slack) > 2) {
+      this._extra = (this._extra || 0) + slack;
+      this._fitRuns = (this._fitRuns || 0) + 1;
+      this._signature = "";
+      this._update();
+    }
+  }
+
+  extra() {
+    return this._extra || 0;
   }
 
   // Height of the card in a sections view: its rows from grid_options, or
@@ -861,11 +893,7 @@ class EcsBarsCard extends EcsElement {
     const to = new Date(from.getTime() + hours * HOUR);
     const items = inWindow(country.forecast, from, to);
     const best = markedItem(country, items);
-    // The chart fills what the header leaves: padding 24, gap 8, axis 18.
-    // The header height is measured after the first render; it does not
-    // depend on the chart, so this settles after one more render.
-    const headHeight = this._headHeight || (narrow ? 64 : 40);
-    const height = Math.max(60, this.rowsHeight() - headHeight - 54);
+    const height = Math.max(50, this.rowsHeight() - (narrow ? 118 : 94) + this.extra());
     const chart = barChart(hass, this._uid, items, {
       from,
       to,
@@ -879,12 +907,7 @@ class EcsBarsCard extends EcsElement {
   }
 
   afterRender() {
-    const measured = this.shadowRoot.querySelector(".head")?.offsetHeight;
-    if (measured && Math.abs(measured - (this._headHeight || 0)) > 1) {
-      this._headHeight = measured;
-      this._signature = "";
-      this._update();
-    }
+    this.fit();
   }
 }
 
@@ -1045,6 +1068,10 @@ async function pastIntervals(hass, country) {
 class EcsTwoDayCard extends EcsElement {
   static css = LARGE_CSS;
 
+  afterRender() {
+    this.fit();
+  }
+
   getCardSize() {
     return 7;
   }
@@ -1061,7 +1088,9 @@ class EcsTwoDayCard extends EcsElement {
     const tomorrow = startOfDay(hass, new Date(today.getTime() + 26 * HOUR));
     const after = startOfDay(hass, new Date(tomorrow.getTime() + 26 * HOUR));
     const width = this.width(480);
-    const laneHeight = Math.max(60, Math.round((this.rowsHeight() - 206) / 2));
+    const hasTomorrow = inWindow(country.forecast, tomorrow, after).length > 0;
+    const base = Math.round((this.rowsHeight() - 206) / 2);
+    const laneHeight = Math.max(50, base + (hasTomorrow ? Math.floor(this.extra() / 2) : this.extra()));
     const ticks = (from, to) => {
       const list = hourTicks(hass, from, to, 6);
       list.unshift({ at: from, label: formatTime(hass, from) });
@@ -1090,7 +1119,7 @@ class EcsTwoDayCard extends EcsElement {
         from: tomorrow,
         to: after,
         width,
-        height: laneHeight - 20,
+        height: Math.max(50, base - 20 + Math.floor(this.extra() / 2)),
         marker: bestTomorrow && { ...bestTomorrow, label: `${formatTime(hass, bestTomorrow.start)} · ${formatShare(hass, bestTomorrow.share)}` },
         ticks: ticks(tomorrow, after),
         forecastEnd: country.forecastEnd,
@@ -1119,6 +1148,10 @@ class EcsTwoDayCard extends EcsElement {
 class EcsSourcesCard extends EcsElement {
   static css = LARGE_CSS;
 
+  afterRender() {
+    this.fit();
+  }
+
   getCardSize() {
     return 7;
   }
@@ -1141,7 +1174,7 @@ class EcsSourcesCard extends EcsElement {
     const from = new Date();
     const to = new Date(from.getTime() + 24 * HOUR);
     const width = this.width(480);
-    const height = Math.max(90, this.rowsHeight() - 190);
+    const height = Math.max(60, this.rowsHeight() - 190 + this.extra());
     const x = (date) => ((date - from) / (to - from)) * width;
     const items = inWindow(country.forecast, from, to);
     const top = Math.max(100, ...items.map((item) => item.share));

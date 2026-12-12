@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.2.0-rc.5] - 2026-12-12
+
+### Fixed
+
+- On narrow cards the *Source mix* chart no longer loses its signal strip
+  and time axis, and the charts of the other cards fill the card. The label
+  of the greenest time no longer sits on the dashed line that marks now.
+
 ## [v0.2.0-rc.4] - 2026-12-12
 
 ### Fixed
