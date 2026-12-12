@@ -416,7 +416,8 @@ function barChart(hass, uid, items, opts) {
   const { from, to, width, height, past = [], marker, ticks = [], nowLine = false, forecastEnd } = opts;
   const span = to - from;
   const x = (date) => ((date - from) / span) * width;
-  const plot = height - 18;
+  // Room above the highest bar for the marker and its label.
+  const plot = height - 34;
   const top = Math.max(100, ...items.map((item) => item.share), ...past.map((item) => item.share));
   const bar = (item, dim) => {
     const x0 = Math.max(0, x(item.start));
@@ -553,10 +554,12 @@ class EcsElement extends HTMLElement {
       this._signature = "";
       this._update();
     }, 60000);
+    // Only the width is measured. Heights come from the grid rows: a height
+    // measured from the card itself would grow with every render.
     this._resize = new ResizeObserver((entries) => {
       const box = entries[0].contentRect;
-      if (Math.abs(box.width - this._size.width) > 1 || Math.abs(box.height - this._size.height) > 1) {
-        this._size = { width: box.width, height: box.height };
+      if (Math.abs(box.width - this._size.width) > 1) {
+        this._size = { width: box.width, height: this.rowsHeight() };
         this._signature = "";
         this._update();
       }
@@ -583,7 +586,7 @@ class EcsElement extends HTMLElement {
       language(hass),
       hass.localize?.(TEXT_PREFIX + "now") || "",
       Math.round(this._size.width),
-      Math.round(this._size.height),
+      this.rowsHeight(),
       ...country.states.map((state) => (state ? `${state.state}@${state.last_updated}` : "-")),
     ].join("|");
     if (signature === this._signature) return;
@@ -591,6 +594,7 @@ class EcsElement extends HTMLElement {
     this._country = country;
     const body = country.ids.share ? this.render(hass, country) : this.placeholder(hass);
     this.shadowRoot.innerHTML = `<style>${BASE_CSS}${this.constructor.css || ""}</style>${body}`;
+    this.afterRender?.();
     const target = this.shadowRoot.querySelector("[data-more-info]");
     if (target) {
       const open = () =>
@@ -619,6 +623,13 @@ class EcsElement extends HTMLElement {
   card(country, key, inner, label) {
     const entityId = country.ids[key] || country.ids.share;
     return `<ha-card role="button" tabindex="0" aria-label="${esc(label || country.name)}" data-more-info="${esc(entityId)}">${inner}</ha-card>`;
+  }
+
+  // Height of the card in a sections view: its rows from grid_options, or
+  // the default rows of the card.
+  rowsHeight() {
+    const rows = Number(this._config?.grid_options?.rows) || this.getGridOptions?.().rows || 1;
+    return rows * 56 + (rows - 1) * 8;
   }
 
   width(fallback) {
@@ -765,12 +776,12 @@ class EcsTileCard extends EcsElement {
       rects += `<rect x="${x0.toFixed(1)}" y="0" width="${(width - x0).toFixed(1)}" height="12" fill="url(#hatch-${this._uid})"/>`;
     }
     const best = markedItem(country, items);
-    const mark = best ? `<path d="M${(x(best.start) + (x(best.end) - x(best.start)) / 2 - 5).toFixed(1)} 23 l5 -6 l5 6z" fill="var(--primary-text-color)"/>` : "";
-    return `<svg class="strip" width="${width}" height="34" aria-hidden="true">
+    const mark = best ? `<path d="M${(x(best.start) + (x(best.end) - x(best.start)) / 2 - 4).toFixed(1)} 20 l4 -5 l4 5z" fill="var(--primary-text-color)"/>` : "";
+    return `<svg class="strip" width="${width}" height="36" aria-hidden="true">
       <defs><clipPath id="clip-${this._uid}"><rect width="${width}" height="12" rx="4"/></clipPath>
       <pattern id="hatch-${this._uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--divider-color)" stroke-width="2"/></pattern></defs>
       <g clip-path="url(#clip-${this._uid})">${rects}</g>${mark}
-      <text x="0" y="32">${esc(text(hass, "now"))}</text><text x="${width}" y="32" text-anchor="end">${esc(formatTime(hass, to))}</text></svg>`;
+      <text x="0" y="34">${esc(text(hass, "now"))}</text><text x="${width}" y="34" text-anchor="end">${esc(formatTime(hass, to))}</text></svg>`;
   }
 }
 
@@ -842,7 +853,11 @@ class EcsBarsCard extends EcsElement {
     const to = new Date(from.getTime() + hours * HOUR);
     const items = inWindow(country.forecast, from, to);
     const best = markedItem(country, items);
-    const height = Math.max(70, Math.round((this._size.height || 248) - 86));
+    // The chart fills what the header leaves: padding 24, gap 8, axis 18.
+    // The header height is measured after the first render; it does not
+    // depend on the chart, so this settles after one more render.
+    const headHeight = this._headHeight || (narrow ? 64 : 40);
+    const height = Math.max(60, this.rowsHeight() - headHeight - 54);
     const chart = barChart(hass, this._uid, items, {
       from,
       to,
@@ -853,6 +868,15 @@ class EcsBarsCard extends EcsElement {
       forecastEnd: country.forecastEnd,
     });
     return this.card(country, "share", `${head}<div class="chart">${chart}</div>`);
+  }
+
+  afterRender() {
+    const measured = this.shadowRoot.querySelector(".head")?.offsetHeight;
+    if (measured && Math.abs(measured - (this._headHeight || 0)) > 1) {
+      this._headHeight = measured;
+      this._signature = "";
+      this._update();
+    }
   }
 }
 
@@ -895,17 +919,20 @@ class EcsPhasesCard extends EcsElement {
         phases.push({ start: item.start, end: item.end, signal: item.signal, min: item.share, max: item.share });
       }
     }
+    const marked = markedItem(country, items);
+    const bestAt = marked ? marked.start : null;
     const rows = phases.slice(0, Math.max(1, Number(this._config.max_phases) || 4)).map((phase, index) => {
       const from = index === 0 ? text(hass, "now") : formatWhen(hass, phase.start);
       const sameDay = dayOffset(hass, phase.start) === dayOffset(hass, phase.end) && index > 0;
       const to = sameDay && wallClock(hass, phase.end).minutes !== 0 ? formatTime(hass, phase.end) : formatEnd(hass, phase.end);
-      const best = country.best && phase.start <= country.best.time && country.best.time < phase.end;
+      const best = bestAt && phase.start <= bestAt && bestAt < phase.end;
       const word = esc(signalWord(hass, country, phase.signal));
       if (narrow) {
         return `<div class="ph"><i style="background:${signalColor(hass, phase.signal)}"></i><span>${esc(from)} - ${esc(to)}</span><span>${word}${best ? " ★" : ""}</span></div>`;
       }
       const range = `${formatShare(hass, phase.min).replace(" %", "")}-${formatShare(hass, phase.max)}`;
-      const tag = best ? `<span class="tag">${esc(text(hass, "greenest_at", { time: formatTime(hass, country.best.time) }))}</span>` : "<span></span>";
+      const tagText = country.greenestNow && index === 0 ? text(hass, "greenest_now") : text(hass, "greenest_at", { time: formatTime(hass, bestAt) });
+      const tag = best ? `<span class="tag">${esc(tagText)}</span>` : "<span></span>";
       return `<div class="ph"><i style="background:${signalColor(hass, phase.signal)}"></i><span>${esc(from)} - ${esc(to)}</span><span>${word}</span><span class="range">${esc(range)}</span>${tag}</div>`;
     });
     const foot = country.forecastEnd
@@ -1026,7 +1053,7 @@ class EcsTwoDayCard extends EcsElement {
     const tomorrow = startOfDay(hass, new Date(today.getTime() + 26 * HOUR));
     const after = startOfDay(hass, new Date(tomorrow.getTime() + 26 * HOUR));
     const width = this.width(480);
-    const laneHeight = Math.max(60, Math.round(((this._size.height || 440) - 190) / 2));
+    const laneHeight = Math.max(60, Math.round((this.rowsHeight() - 206) / 2));
     const ticks = (from, to) => {
       const list = hourTicks(hass, from, to, 6);
       list.unshift({ at: from, label: formatTime(hass, from) });
@@ -1106,7 +1133,7 @@ class EcsSourcesCard extends EcsElement {
     const from = new Date();
     const to = new Date(from.getTime() + 24 * HOUR);
     const width = this.width(480);
-    const height = Math.max(90, Math.round((this._size.height || 440) - 190));
+    const height = Math.max(90, this.rowsHeight() - 190);
     const x = (date) => ((date - from) / (to - from)) * width;
     const items = inWindow(country.forecast, from, to);
     const top = Math.max(100, ...items.map((item) => item.share));

@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.2.0-rc.2] - 2026-12-12
+
+### Fixed
+
+- The *Today and tomorrow* and *Source mix* cards no longer grow taller
+  with every update.
+- The label of the greenest time is no longer cut off at the top of the
+  charts.
+- The *Phase list* marks the same greenest time as the other cards when it
+  is green now.
+
 ## [v0.2.0-rc.1] - 2026-12-12
 
 ### Added
