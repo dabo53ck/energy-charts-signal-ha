@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.2.0-rc.7] - 2026-12-12
+
+### Fixed
+
+- The *Phase list* card shows a phase with a single share value as "65 %"
+  instead of "65-65 %".
+- The 25, 50 and 75 % labels of the *Source mix* card stay readable on the
+  coloured areas.
+
 ## [v0.2.0-rc.6] - 2026-12-12
 
 ### Fixed

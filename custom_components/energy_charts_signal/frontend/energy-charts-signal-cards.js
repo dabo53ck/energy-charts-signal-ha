@@ -518,6 +518,8 @@ const BASE_CSS = `
   .sub { font-size: 12px; }
   svg text { font-family: inherit; font-size: 11px; fill: var(--secondary-text-color); }
   svg text.mark { font-size: 12px; font-weight: 500; fill: var(--primary-text-color); }
+  /* The outline in the card colour keeps the scale readable on the coloured areas. */
+  svg text.halo { paint-order: stroke; stroke: var(--ha-card-background, var(--card-background-color, #fff)); stroke-width: 3px; stroke-linejoin: round; }
   .chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 12px; font-size: 13px; color: var(--primary-text-color); white-space: nowrap; }
   .chip b { font-weight: 500; }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
@@ -963,7 +965,9 @@ class EcsPhasesCard extends EcsElement {
       if (narrow) {
         return `<div class="ph"><i style="background:${signalColor(hass, phase.signal)}"></i><span>${esc(from)} - ${esc(to)}</span><span>${word}${best ? " ★" : ""}</span></div>`;
       }
-      const range = `${formatShare(hass, phase.min).replace(" %", "")}-${formatShare(hass, phase.max)}`;
+      const low = formatShare(hass, phase.min);
+      const high = formatShare(hass, phase.max);
+      const range = low === high ? high : `${low.replace(" %", "")}-${high}`;
       const tagText = country.greenestNow && index === 0 ? text(hass, "greenest_now") : text(hass, "greenest_at", { time: formatTime(hass, bestAt) });
       const tag = best ? `<span class="tag">${esc(tagText)}</span>` : "<span></span>";
       return `<div class="ph"><i style="background:${signalColor(hass, phase.signal)}"></i><span>${esc(from)} - ${esc(to)}</span><span>${word}</span><span class="range">${esc(range)}</span>${tag}</div>`;
@@ -1204,7 +1208,7 @@ class EcsSourcesCard extends EcsElement {
         const grid = [25, 50, 75, 100]
           .map((value) => `<line x1="0" x2="${width}" y1="${y(value).toFixed(1)}" y2="${y(value).toFixed(1)}" stroke="var(--divider-color)"/>`)
           .join("");
-        const labels = [25, 50, 75].map((value) => `<text x="${width - 2}" y="${(y(value) - 3).toFixed(1)}" text-anchor="end">${value} %</text>`).join("");
+        const labels = [25, 50, 75].map((value) => `<text class="halo" x="${width - 2}" y="${(y(value) - 3).toFixed(1)}" text-anchor="end">${value} %</text>`).join("");
         let hatch = "";
         if (country.forecastEnd && country.forecastEnd < to) {
           const x0 = Math.max(0, x(country.forecastEnd));
