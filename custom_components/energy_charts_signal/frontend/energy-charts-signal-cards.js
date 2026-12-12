@@ -526,7 +526,11 @@ const BASE_CSS = `
   .placeholder { color: var(--secondary-text-color); font-size: 14px; padding: 4px 0; cursor: default; }
   .icon { flex: none; }
   .credit { font-size: 10px; color: var(--secondary-text-color); text-align: right; margin-top: 4px; }
-  .content { display: flex; flex-direction: column; }
+  .content { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  /* A chart slot takes the height the text leaves; the chart is drawn into
+     it afterwards at its real size and does not change the slot. */
+  .slot { flex: 1 1 0; position: relative; overflow: hidden; }
+  .slot > svg { position: absolute; left: 0; top: 0; }
 `;
 
 let uidCounter = 0;
@@ -571,8 +575,6 @@ class EcsElement extends HTMLElement {
       const box = entries[0].contentRect;
       if (Math.abs(box.width - this._size.width) > 1) {
         this._size = { width: box.width, height: this.rowsHeight() };
-        this._extra = 0;
-        this._fitRuns = 0;
         this._signature = "";
         this._update();
       }
@@ -583,6 +585,7 @@ class EcsElement extends HTMLElement {
   disconnectedCallback() {
     clearInterval(this._timer);
     this._resize?.disconnect();
+    this._slotObserver?.disconnect();
   }
 
   _deviceId() {
@@ -607,7 +610,7 @@ class EcsElement extends HTMLElement {
     this._country = country;
     const body = country.ids.share ? this.render(hass, country) : this.placeholder(hass);
     this.shadowRoot.innerHTML = `<style>${BASE_CSS}${this.constructor.css || ""}</style>${body}`;
-    this.afterRender?.();
+    this.observeSlots();
     const target = this.shadowRoot.querySelector("[data-more-info]");
     if (target) {
       const open = () =>
@@ -638,26 +641,27 @@ class EcsElement extends HTMLElement {
     return `<ha-card role="button" tabindex="0" aria-label="${esc(label || country.name)}" data-more-info="${esc(entityId)}"><div class="content">${inner}</div></ha-card>`;
   }
 
-  // Chart cards: after drawing, give the charts the space the text left over
-  // (or take back what it needs when a legend wraps). Text height depends on
-  // the width only, so this settles after one more render.
-  fit() {
-    const card = this.shadowRoot.querySelector("ha-card");
-    const content = card?.querySelector(".content");
-    if (!card || !content || (this._fitRuns || 0) >= 3) return;
-    const style = getComputedStyle(card);
-    const inner = card.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-    const slack = Math.floor(inner - content.offsetHeight);
-    if (Math.abs(slack) > 2) {
-      this._extra = (this._extra || 0) + slack;
-      this._fitRuns = (this._fitRuns || 0) + 1;
-      this._signature = "";
-      this._update();
-    }
-  }
-
-  extra() {
-    return this._extra || 0;
+  // Draw each chart into its slot once the slot has a real size, and again
+  // whenever that size changes. The slot size comes from the card layout,
+  // never from the chart, so this cannot feed back.
+  observeSlots() {
+    this._slotObserver?.disconnect();
+    const slots = [...this.shadowRoot.querySelectorAll(".slot")];
+    if (!slots.length) return;
+    const fill = () => {
+      for (const slot of slots) {
+        const width = Math.floor(slot.clientWidth);
+        const height = Math.floor(slot.clientHeight);
+        if (width < 40 || height < 30) continue;
+        const size = `${width}x${height}`;
+        if (slot.dataset.size === size) continue;
+        slot.dataset.size = size;
+        slot.innerHTML = this._draw?.[slot.dataset.slot]?.(width, height) || "";
+      }
+    };
+    this._slotObserver = new ResizeObserver(fill);
+    for (const slot of slots) this._slotObserver.observe(slot);
+    fill();
   }
 
   // Height of the card in a sections view: its rows from grid_options, or
@@ -893,21 +897,19 @@ class EcsBarsCard extends EcsElement {
     const to = new Date(from.getTime() + hours * HOUR);
     const items = inWindow(country.forecast, from, to);
     const best = markedItem(country, items);
-    const height = Math.max(50, this.rowsHeight() - (narrow ? 118 : 94) + this.extra());
-    const chart = barChart(hass, this._uid, items, {
-      from,
-      to,
-      width: this.width(480),
-      height,
-      marker: best && { ...best, label: `${formatWhen(hass, best.start)} · ${formatShare(hass, best.share)}` },
-      ticks: hourTicks(hass, from, to, narrow ? hours / 3 : hours / 4, text(hass, "now")),
-      forecastEnd: country.forecastEnd,
-    });
-    return this.card(country, "share", `${head}<div class="chart">${chart}</div>`);
-  }
-
-  afterRender() {
-    this.fit();
+    this._draw = {
+      chart: (width, height) =>
+        barChart(hass, this._uid, items, {
+          from,
+          to,
+          width,
+          height: height - 18,
+          marker: best && { ...best, label: `${formatWhen(hass, best.start)} · ${formatShare(hass, best.share)}` },
+          ticks: hourTicks(hass, from, to, narrow ? hours / 3 : hours / 4, text(hass, "now")),
+          forecastEnd: country.forecastEnd,
+        }),
+    };
+    return this.card(country, "share", `${head}<div class="slot" data-slot="chart" style="margin-top:8px;min-height:120px"></div>`);
   }
 }
 
@@ -1068,10 +1070,6 @@ async function pastIntervals(hass, country) {
 class EcsTwoDayCard extends EcsElement {
   static css = LARGE_CSS;
 
-  afterRender() {
-    this.fit();
-  }
-
   getCardSize() {
     return 7;
   }
@@ -1087,10 +1085,6 @@ class EcsTwoDayCard extends EcsElement {
     const today = startOfDay(hass, now);
     const tomorrow = startOfDay(hass, new Date(today.getTime() + 26 * HOUR));
     const after = startOfDay(hass, new Date(tomorrow.getTime() + 26 * HOUR));
-    const width = this.width(480);
-    const hasTomorrow = inWindow(country.forecast, tomorrow, after).length > 0;
-    const base = Math.round((this.rowsHeight() - 206) / 2);
-    const laneHeight = Math.max(50, base + (hasTomorrow ? Math.floor(this.extra() / 2) : this.extra()));
     const ticks = (from, to) => {
       const list = hourTicks(hass, from, to, 6);
       list.unshift({ at: from, label: formatTime(hass, from) });
@@ -1100,11 +1094,12 @@ class EcsTwoDayCard extends EcsElement {
     const ahead = inWindow(country.forecast, now, tomorrow).filter((item) => item.end > now);
     const bestToday = markedItem(country, ahead);
     const past = (this._past || []).filter((item) => item.start >= today && item.end <= now);
-    const todayChart = barChart(hass, `${this._uid}a`, inWindow(country.forecast, today, tomorrow), {
+    const todayItems = inWindow(country.forecast, today, tomorrow);
+    const drawToday = (width, height) => barChart(hass, `${this._uid}a`, todayItems, {
       from: today,
       to: tomorrow,
       width,
-      height: laneHeight,
+      height: height - 18,
       past,
       nowLine: true,
       marker: bestToday && { ...bestToday, label: `${formatTime(hass, bestToday.start)} · ${formatShare(hass, bestToday.share)}` },
@@ -1113,13 +1108,15 @@ class EcsTwoDayCard extends EcsElement {
     });
     const next = inWindow(country.forecast, tomorrow, after);
     let tomorrowChart;
+    let drawTomorrow = null;
     if (next.length) {
       const bestTomorrow = highest(next);
-      tomorrowChart = barChart(hass, `${this._uid}b`, next, {
+      tomorrowChart = `<div class="slot" data-slot="tomorrow" style="min-height:90px"></div>`;
+      drawTomorrow = (width, height) => barChart(hass, `${this._uid}b`, next, {
         from: tomorrow,
         to: after,
         width,
-        height: Math.max(50, base - 20 + Math.floor(this.extra() / 2)),
+        height: height - 18,
         marker: bestTomorrow && { ...bestTomorrow, label: `${formatTime(hass, bestTomorrow.start)} · ${formatShare(hass, bestTomorrow.share)}` },
         ticks: ticks(tomorrow, after),
         forecastEnd: country.forecastEnd,
@@ -1140,6 +1137,8 @@ class EcsTwoDayCard extends EcsElement {
         }
       });
     }
+    this._draw = { today: drawToday, tomorrow: drawTomorrow };
+    const todayChart = `<div class="slot" data-slot="today" style="min-height:100px"></div>`;
     const inner = `${head}<div class="lane">${esc(text(hass, "today"))}</div>${todayChart}<div class="lane">${esc(text(hass, "tomorrow"))}</div>${tomorrowChart}${facts(hass, country)}<div class="credit">${esc(text(hass, "data_credit"))}</div>`;
     return this.card(country, "share", inner);
   }
@@ -1147,10 +1146,6 @@ class EcsTwoDayCard extends EcsElement {
 
 class EcsSourcesCard extends EcsElement {
   static css = LARGE_CSS;
-
-  afterRender() {
-    this.fit();
-  }
 
   getCardSize() {
     return 7;
@@ -1173,56 +1168,61 @@ class EcsSourcesCard extends EcsElement {
       .join("")}<span class="muted"><svg width="16" height="10" aria-hidden="true"><line x1="0" x2="16" y1="5" y2="5" stroke="var(--primary-text-color)" stroke-width="1.6"/></svg>${esc(text(hass, "renewable_share"))}</span></div>`;
     const from = new Date();
     const to = new Date(from.getTime() + 24 * HOUR);
-    const width = this.width(480);
-    const height = Math.max(60, this.rowsHeight() - 190 + this.extra());
-    const x = (date) => ((date - from) / (to - from)) * width;
-    const items = inWindow(country.forecast, from, to);
-    const top = Math.max(100, ...items.map((item) => item.share));
-    const y = (value) => height - (height * Math.min(value, top)) / top;
-    // One column per forecast interval; each layer stacked on the ones below.
-    const valueAt = (series, start) => series.find((point) => +point.start === +start)?.share;
-    const columns = items.map((item) => {
-      let base = 0;
-      const stack = {};
-      for (const key of layers) {
-        const value = valueAt(country.sources[key].series, item.start);
-        stack[key] = { from: base, to: base + (isNum(value) ? Math.max(0, value) : 0) };
-        base = stack[key].to;
-      }
-      return { item, stack };
-    });
-    let areas = "";
-    for (const key of layers) {
-      const topLine = columns.map((col) => `${x(col.item.start).toFixed(1)},${y(col.stack[key].to).toFixed(1)} ${x(col.item.end).toFixed(1)},${y(col.stack[key].to).toFixed(1)}`);
-      const bottomLine = columns
-        .slice()
-        .reverse()
-        .map((col) => `${x(col.item.end).toFixed(1)},${y(col.stack[key].from).toFixed(1)} ${x(col.item.start).toFixed(1)},${y(col.stack[key].from).toFixed(1)}`);
-      if (topLine.length) areas += `<polygon points="${topLine.join(" ")} ${bottomLine.join(" ")}" fill="${colors[key]}" opacity="0.85"/>`;
-    }
-    const shareLine = items.map((item) => `${x(item.start).toFixed(1)},${y(item.share).toFixed(1)} ${x(item.end).toFixed(1)},${y(item.share).toFixed(1)}`).join(" ");
-    const strip = items
-      .map((item) => `<rect x="${x(item.start).toFixed(1)}" y="${height + 6}" width="${Math.max(0.5, x(item.end) - x(item.start) + 0.4).toFixed(1)}" height="8" fill="${signalColor(hass, item.signal)}"/>`)
-      .join("");
-    const grid = [25, 50, 75, 100]
-      .map((value) => `<line x1="0" x2="${width}" y1="${y(value).toFixed(1)}" y2="${y(value).toFixed(1)}" stroke="var(--divider-color)"/>`)
-      .join("");
-    const labels = [25, 50, 75].map((value) => `<text x="${width - 2}" y="${(y(value) - 3).toFixed(1)}" text-anchor="end">${value} %</text>`).join("");
-    let hatch = "";
-    if (country.forecastEnd && country.forecastEnd < to) {
-      const x0 = Math.max(0, x(country.forecastEnd));
-      hatch = `<rect x="${x0.toFixed(1)}" y="${(height * 0.3).toFixed(1)}" width="${(width - x0).toFixed(1)}" height="${(height * 0.7).toFixed(1)}" fill="url(#hatch-${this._uid})"/>`;
-    }
-    const ticks = hourTicks(hass, from, to, 6, text(hass, "now"))
-      .map((tick) => {
-        const tx = x(tick.at);
-        return `<text x="${tx.toFixed(1)}" y="${height + 30}" text-anchor="${tx < 20 ? "start" : tx > width - 20 ? "end" : "middle"}">${esc(tick.label)}</text>`;
-      })
-      .join("");
-    const svg = `<svg width="${width}" height="${height + 34}" aria-hidden="true">
-      <defs><pattern id="hatch-${this._uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--divider-color)" stroke-width="2"/></pattern></defs>
-      ${grid}${areas}<polyline points="${shareLine}" fill="none" stroke="var(--primary-text-color)" stroke-width="1.6"/>${labels}${hatch}${strip}${ticks}</svg>`;
-    return this.card(country, "share", `${head}${legend}${svg}${facts(hass, country)}`);
+    // Drawn into its slot at the slot's size; the time axis takes 34 px.
+    this._draw = {
+      chart: (width, slotHeight) => {
+        const height = slotHeight - 34;
+        const x = (date) => ((date - from) / (to - from)) * width;
+        const items = inWindow(country.forecast, from, to);
+        const top = Math.max(100, ...items.map((item) => item.share));
+        const y = (value) => height - (height * Math.min(value, top)) / top;
+        // One column per forecast interval; each layer stacked on the ones below.
+        const valueAt = (series, start) => series.find((point) => +point.start === +start)?.share;
+        const columns = items.map((item) => {
+          let base = 0;
+          const stack = {};
+          for (const key of layers) {
+            const value = valueAt(country.sources[key].series, item.start);
+            stack[key] = { from: base, to: base + (isNum(value) ? Math.max(0, value) : 0) };
+            base = stack[key].to;
+          }
+          return { item, stack };
+        });
+        let areas = "";
+        for (const key of layers) {
+          const topLine = columns.map((col) => `${x(col.item.start).toFixed(1)},${y(col.stack[key].to).toFixed(1)} ${x(col.item.end).toFixed(1)},${y(col.stack[key].to).toFixed(1)}`);
+          const bottomLine = columns
+            .slice()
+            .reverse()
+            .map((col) => `${x(col.item.end).toFixed(1)},${y(col.stack[key].from).toFixed(1)} ${x(col.item.start).toFixed(1)},${y(col.stack[key].from).toFixed(1)}`);
+          if (topLine.length) areas += `<polygon points="${topLine.join(" ")} ${bottomLine.join(" ")}" fill="${colors[key]}" opacity="0.85"/>`;
+        }
+        const shareLine = items.map((item) => `${x(item.start).toFixed(1)},${y(item.share).toFixed(1)} ${x(item.end).toFixed(1)},${y(item.share).toFixed(1)}`).join(" ");
+        const strip = items
+          .map((item) => `<rect x="${x(item.start).toFixed(1)}" y="${height + 6}" width="${Math.max(0.5, x(item.end) - x(item.start) + 0.4).toFixed(1)}" height="8" fill="${signalColor(hass, item.signal)}"/>`)
+          .join("");
+        const grid = [25, 50, 75, 100]
+          .map((value) => `<line x1="0" x2="${width}" y1="${y(value).toFixed(1)}" y2="${y(value).toFixed(1)}" stroke="var(--divider-color)"/>`)
+          .join("");
+        const labels = [25, 50, 75].map((value) => `<text x="${width - 2}" y="${(y(value) - 3).toFixed(1)}" text-anchor="end">${value} %</text>`).join("");
+        let hatch = "";
+        if (country.forecastEnd && country.forecastEnd < to) {
+          const x0 = Math.max(0, x(country.forecastEnd));
+          hatch = `<rect x="${x0.toFixed(1)}" y="${(height * 0.3).toFixed(1)}" width="${(width - x0).toFixed(1)}" height="${(height * 0.7).toFixed(1)}" fill="url(#hatch-${this._uid})"/>`;
+        }
+        const ticks = hourTicks(hass, from, to, 6, text(hass, "now"))
+          .map((tick) => {
+            const tx = x(tick.at);
+            return `<text x="${tx.toFixed(1)}" y="${height + 30}" text-anchor="${tx < 20 ? "start" : tx > width - 20 ? "end" : "middle"}">${esc(tick.label)}</text>`;
+          })
+          .join("");
+        const svg = `<svg width="${width}" height="${height + 34}" aria-hidden="true">
+          <defs><pattern id="hatch-${this._uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--divider-color)" stroke-width="2"/></pattern></defs>
+          ${grid}${areas}<polyline points="${shareLine}" fill="none" stroke="var(--primary-text-color)" stroke-width="1.6"/>${labels}${hatch}${strip}${ticks}</svg>`;
+        return svg;
+      },
+    };
+    return this.card(country, "share", `${head}${legend}<div class="slot" data-slot="chart" style="min-height:160px"></div>${facts(hass, country)}`);
   }
 }
 

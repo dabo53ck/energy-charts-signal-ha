@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.2.0-rc.6] - 2026-12-12
+
+### Fixed
+
+- The charts of the *Share bars*, *Today and tomorrow* and *Source mix*
+  cards have the right size again. In rc.5 they could stay empty or grow
+  far too tall.
+
 ## [v0.2.0-rc.5] - 2026-12-12
 
 ### Fixed
