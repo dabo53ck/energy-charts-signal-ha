@@ -81,6 +81,39 @@
         "uk": "Wielka Brytania",
         "xk": "Kosowo"
       }
+    },
+    "card_text": {
+      "options": {
+        "now": "Teraz",
+        "today": "Dziś",
+        "tomorrow": "Jutro",
+        "next_green": "Następna zieleń {time}",
+        "next_green_for": "przez {duration}",
+        "green_until": "Zielono do {time}",
+        "green_until_at_least": "Zielono co najmniej do {time}",
+        "greenest_at": "Najbardziej zielono {time}",
+        "greenest_now": "Teraz najbardziej zielono",
+        "greenest_today": "Najbardziej zielona pora dziś",
+        "greenest_24h": "Najbardziej zielona pora w ciągu 24 h",
+        "greenest_until": "Najbardziej zielona pora do {time}",
+        "greenest_time": "Najbardziej zielona pora",
+        "next_green_phase": "Następna zielona faza",
+        "no_green_phase": "Brak zielonej fazy w prognozie",
+        "forecast_until": "Prognoza do {time}",
+        "no_forecast_yet": "Brak prognozy",
+        "solar": "Słońce",
+        "wind": "Wiatr",
+        "other": "Pozostałe",
+        "renewable_share": "Udział OZE",
+        "data_credit": "Dane: Energy-Charts (Fraunhofer ISE), CC BY 4.0",
+        "select_country": "Wybierz kraj z Energy-Charts Signal.",
+        "editor_device": "Kraj",
+        "editor_show_name": "Pokaż nazwę kraju",
+        "editor_show_share": "Pokaż udział OZE",
+        "editor_show_strip": "Pokaż najbliższe 12 godzin jako pasek",
+        "editor_hours": "Wyświetlane godziny",
+        "editor_max_phases": "Wyświetlane wiersze"
+      }
     }
   },
   "entity": {
@@ -117,6 +150,12 @@
           },
           "substitute": {
             "name": "Wartości zastępcze"
+          },
+          "forecast_end": {
+            "name": "Prognoza do"
+          },
+          "interval_minutes": {
+            "name": "Długość interwału"
           }
         }
       },

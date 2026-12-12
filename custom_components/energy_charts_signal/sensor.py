@@ -214,8 +214,9 @@ class EcsShareSensor(EcsEntity, SensorEntity):
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 1
     # The forecast is up to three days in 15-minute steps, too big for the
-    # database. generated_at changes with every fetch.
-    _unrecorded_attributes = frozenset({"forecast", "generated_at"})
+    # database. generated_at changes with every fetch, and forecast_end is
+    # already recorded by the "Forecast until" sensor.
+    _unrecorded_attributes = frozenset({"forecast", "forecast_end", "generated_at"})
 
     def __init__(self, coordinator: EcsCoordinator) -> None:
         """Set up the share sensor."""
@@ -231,6 +232,7 @@ class EcsShareSensor(EcsEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """The forecast from the current interval on, and its state."""
         data = self.coordinator.data
+        first = data.intervals[0] if data.intervals else None
         return {
             "forecast": [
                 {
@@ -240,6 +242,14 @@ class EcsShareSensor(EcsEntity, SensorEntity):
                 }
                 for item in data.intervals_from(dt_util.utcnow())
             ],
+            # The dashboard cards need both to draw where the forecast stops
+            # and how wide a bar is (15 or 60 minutes, by country).
+            "forecast_end": None
+            if data.forecast_end is None
+            else local_iso(data.forecast_end),
+            "interval_minutes": None
+            if first is None
+            else round((first.end - first.start).total_seconds() / 60),
             "generated_at": None
             if data.generated_at is None
             else local_iso(data.generated_at),

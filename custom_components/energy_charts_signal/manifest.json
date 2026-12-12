@@ -1,6 +1,10 @@
 {
   "domain": "energy_charts_signal",
   "name": "Energy-Charts Signal",
+  "after_dependencies": [
+    "frontend",
+    "http"
+  ],
   "categories": [
     "energy"
   ],

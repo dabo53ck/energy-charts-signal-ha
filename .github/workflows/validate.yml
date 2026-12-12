@@ -41,6 +41,15 @@ jobs:
       - run: ruff check .
       - run: ruff format --check .
 
+  cards:
+    name: Dashboard cards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The card module ships as written (no build step), so a syntax check
+      # catches the mistakes a bundler would.
+      - run: node --check custom_components/energy_charts_signal/frontend/energy-charts-signal-cards.js
+
   mypy:
     name: mypy (strict)
     runs-on: ubuntu-latest

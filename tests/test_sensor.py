@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -18,6 +19,7 @@ from custom_components.energy_charts_signal.api import (
     parse_sources,
 )
 from custom_components.energy_charts_signal.const import DOMAIN
+from custom_components.energy_charts_signal.coordinator import CountryData
 from custom_components.energy_charts_signal.sensor import (
     SIGNAL_STATES,
     EcsForecastEndSensor,
@@ -116,9 +118,54 @@ async def test_attribute_times_use_the_time_zone_of_home_assistant(
     )
 
 
+async def test_share_names_forecast_end_and_interval_length(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    berlin_time: None,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The dashboard cards read where the forecast ends and how long a step is."""
+    await setup_entry(hass, mock_config_entry)
+    attrs = _attrs(hass, "share")
+    assert attrs["forecast_end"] == "2026-12-04T00:00:00+01:00"
+    assert attrs["interval_minutes"] == 15
+
+
+async def test_share_interval_length_of_an_hourly_country(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    berlin_time: None,
+    aioclient_mock: AiohttpClientMocker,
+) -> None:
+    """Belgium sends hourly values, two days ahead."""
+    mock_country(
+        aioclient_mock, signal=signal_answer("be"), sources=sources_answer("be")
+    )
+    await setup_entry(hass, make_entry("be", "Energy-Charts Belgium"))
+    attrs = _attrs(hass, "share", "be")
+    assert attrs["forecast_end"] == "2026-12-05T00:00:00+01:00"
+    assert attrs["interval_minutes"] == 60
+
+
+def test_share_attributes_without_forecast() -> None:
+    """Without intervals both attributes are None instead of failing."""
+    coordinator = MagicMock()
+    coordinator.country = "de"
+    coordinator.data = CountryData()
+    attrs = EcsShareSensor(coordinator).extra_state_attributes
+    assert attrs["forecast_end"] is None
+    assert attrs["interval_minutes"] is None
+    assert attrs["forecast"] == []
+
+
 def test_generated_at_is_not_recorded() -> None:
     """It changes with every fetch and would fill the database."""
-    assert EcsShareSensor._unrecorded_attributes == {"forecast", "generated_at"}
+    assert EcsShareSensor._unrecorded_attributes == {
+        "forecast",
+        "forecast_end",
+        "generated_at",
+    }
     assert EcsForecastEndSensor._unrecorded_attributes == {"generated_at"}
 
 

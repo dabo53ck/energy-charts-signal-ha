@@ -81,6 +81,39 @@
         "uk": "Verenigd Koninkrijk",
         "xk": "Kosovo"
       }
+    },
+    "card_text": {
+      "options": {
+        "now": "Nu",
+        "today": "Vandaag",
+        "tomorrow": "Morgen",
+        "next_green": "Volgende groen {time}",
+        "next_green_for": "gedurende {duration}",
+        "green_until": "Groen tot {time}",
+        "green_until_at_least": "Groen tot minstens {time}",
+        "greenest_at": "Groenst {time}",
+        "greenest_now": "Nu het groenst",
+        "greenest_today": "Groenste moment vandaag",
+        "greenest_24h": "Groenste moment komende 24 uur",
+        "greenest_until": "Groenste moment tot {time}",
+        "greenest_time": "Groenste moment",
+        "next_green_phase": "Volgende groene fase",
+        "no_green_phase": "Geen groene fase in de prognose",
+        "forecast_until": "Prognose tot {time}",
+        "no_forecast_yet": "Nog geen prognose",
+        "solar": "Zon",
+        "wind": "Wind",
+        "other": "Overig",
+        "renewable_share": "Aandeel hernieuwbaar",
+        "data_credit": "Gegevens: Energy-Charts (Fraunhofer ISE), CC BY 4.0",
+        "select_country": "Kies een land van Energy-Charts Signal.",
+        "editor_device": "Land",
+        "editor_show_name": "Landnaam tonen",
+        "editor_show_share": "Aandeel hernieuwbaar tonen",
+        "editor_show_strip": "De komende 12 uur als strook tonen",
+        "editor_hours": "Getoonde uren",
+        "editor_max_phases": "Getoonde regels"
+      }
     }
   },
   "entity": {
@@ -117,6 +150,12 @@
           },
           "substitute": {
             "name": "Vervangende waarden"
+          },
+          "forecast_end": {
+            "name": "Prognose tot"
+          },
+          "interval_minutes": {
+            "name": "Intervallengte"
           }
         }
       },

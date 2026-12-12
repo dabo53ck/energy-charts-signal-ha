@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Dashboard cards and badges.** Six cards and two badges come with the
+  integration and load by themselves: signal tile, best time, share bars,
+  phase list, today and tomorrow, and source mix, plus a signal badge and a
+  best time badge. Pick the country in the card editor. After an update,
+  reload the page in the browser.
+- The *Renewable share* sensor has two new attributes: `forecast_end` and
+  `interval_minutes`.
+
 ## [v0.1.0] - 2026-12-11
 
 ### Added
