@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.2.0-rc.1] - 2026-12-12
+
 ### Added
 
 - **Dashboard cards and badges.** Six cards and two badges come with the
