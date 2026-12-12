@@ -1,6 +1,10 @@
 {
   "domain": "energy_charts_signal",
   "name": "Energy-Charts Signal",
+  "after_dependencies": [
+    "frontend",
+    "http"
+  ],
   "categories": [
     "energy"
   ],
@@ -19,5 +23,5 @@
     "custom_components.energy_charts_signal"
   ],
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

@@ -7,11 +7,14 @@ from typing import Any
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.typing import ConfigType
 
 from .api import EcsClient
+from .const import DOMAIN
 from .coordinator import (
     STORAGE_VERSION,
     EcsConfigEntry,
@@ -19,8 +22,16 @@ from .coordinator import (
     EcsRuntimeData,
     storage_key,
 )
+from .frontend import async_register_cards
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Serve the dashboard cards, once for all entries."""
+    await async_register_cards(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: EcsConfigEntry) -> bool:

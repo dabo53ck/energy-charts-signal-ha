@@ -81,6 +81,39 @@
         "uk": "Royaume-Uni",
         "xk": "Kosovo"
       }
+    },
+    "card_text": {
+      "options": {
+        "now": "Maintenant",
+        "today": "Aujourd'hui",
+        "tomorrow": "Demain",
+        "next_green": "Prochain vert {time}",
+        "next_green_for": "pendant {duration}",
+        "green_until": "Vert jusqu'à {time}",
+        "green_until_at_least": "Vert au moins jusqu'à {time}",
+        "greenest_at": "Le plus vert {time}",
+        "greenest_now": "Le plus vert maintenant",
+        "greenest_today": "Moment le plus vert aujourd'hui",
+        "greenest_24h": "Moment le plus vert des prochaines 24 h",
+        "greenest_until": "Moment le plus vert jusqu'à {time}",
+        "greenest_time": "Moment le plus vert",
+        "next_green_phase": "Prochaine phase verte",
+        "no_green_phase": "Aucune phase verte dans la prévision",
+        "forecast_until": "Prévision jusqu'à {time}",
+        "no_forecast_yet": "Pas encore de prévision",
+        "solar": "Solaire",
+        "wind": "Éolien",
+        "other": "Autres",
+        "renewable_share": "Part renouvelable",
+        "data_credit": "Données : Energy-Charts (Fraunhofer ISE), CC BY 4.0",
+        "select_country": "Choisissez un pays d'Energy-Charts Signal.",
+        "editor_device": "Pays",
+        "editor_show_name": "Afficher le nom du pays",
+        "editor_show_share": "Afficher la part renouvelable",
+        "editor_show_strip": "Afficher les 12 prochaines heures sous forme de bande",
+        "editor_hours": "Heures affichées",
+        "editor_max_phases": "Lignes affichées"
+      }
     }
   },
   "entity": {
@@ -117,6 +150,12 @@
           },
           "substitute": {
             "name": "Valeurs de substitution"
+          },
+          "forecast_end": {
+            "name": "Prévision jusqu'à"
+          },
+          "interval_minutes": {
+            "name": "Durée de l'intervalle"
           }
         }
       },

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -73,3 +74,15 @@ def test_every_entity_has_an_icon() -> None:
     icons = _load(COMPONENT / "icons.json")["entity"]
     for platform, keys in entities.items():
         assert set(keys) == set(icons.get(platform, {})), platform
+
+
+def test_card_fallback_texts_match_strings() -> None:
+    """The cards show their English texts until the translations are loaded."""
+    script = (COMPONENT / "frontend" / "energy-charts-signal-cards.js").read_text(
+        encoding="utf-8"
+    )
+    block = re.search(r"const EN = \{(.*?)\n\};", script, re.DOTALL)
+    assert block is not None
+    fallback = dict(re.findall(r'^\s+(\w+): "([^"]*)",$', block.group(1), re.MULTILINE))
+    texts = _load(COMPONENT / "strings.json")["selector"]["card_text"]["options"]
+    assert fallback == texts

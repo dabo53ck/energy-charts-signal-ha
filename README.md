@@ -37,6 +37,8 @@ electricity is greenest.
   country, and the **other renewables** such as hydro and biomass. Separate
   onshore and offshore wind sensors exist but start disabled.
 - **Binary sensors** for automations: *Green now* and *Greenest now*.
+- **Dashboard cards and badges** that come with the integration: six cards
+  and two badges, from a tile to a chart of today and tomorrow.
 - **No account or token needed.** One entry per country. 27 countries had
   current data at the last check.
 - Keeps the last forecast across restarts and short outages of the API.
@@ -85,6 +87,23 @@ request, so the values become local by themselves once Energy-Charts uses
 it. Change or remove it under **Configure** on the entry. The integration
 never writes it to the log and removes it from diagnostics.
 
+## Dashboard cards
+
+The integration comes with six cards and two badges. Home Assistant loads
+them by itself, so you do not have to add a resource. Open **Edit dashboard → Add card** (or **Add
+badge**), search for *Energy-Charts Signal* and pick the country. After you
+install or update the integration, reload the page in the browser.
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/card-bars-dark.png">
+  <img src="docs/images/card-bars-light.png" alt="Share bars card: the next 12 hours as bars in the colours of the traffic signal, with the greenest time marked" width="500">
+</picture>
+</p>
+
+All cards, their options and the YAML names are in
+[Dashboard cards](docs/dashboard-cards.md).
+
 ## Entities
 
 Energy-Charts publishes one value per quarter hour, for some countries per
@@ -125,6 +144,7 @@ Attributes:
 | Entity | Attribute | Content |
 |---|---|---|
 | Renewable share | `forecast` | List of `{start, share, signal}` from now to the end of the forecast, with `signal` as `green`, `yellow`, `red` or `grid_congestion`. Not recorded in the history. |
+| Renewable share | `forecast_end`, `interval_minutes` | Where the forecast ends and how long one interval is (15 or 60 minutes). The dashboard cards use both. `forecast_end` is not recorded. |
 | Renewable share | `generated_at` | When the Energy-Charts API produced the answer, usually a few minutes ago. It does not say how old the forecast behind it is. Not recorded. |
 | Renewable share | `substitute` | `true` if Energy-Charts filled gaps with values from past years. |
 | Traffic signal | `code` | The raw code of the API: `-1`, `0`, `1` or `2`. |
@@ -297,10 +317,6 @@ actions:
 
 Planned, without a date:
 
-- **Dashboard card.** A card that comes with the integration: the traffic
-  signal, the current share, and the next hours as bars in the colours of
-  the signal, with the greenest time marked. Until then, the entities work
-  with the built-in cards.
 - **Greenest window for longer runs.** A dishwasher or washing machine runs
   for two or three hours, while *Greenest time* names a single interval. The
   plan is a sensor or action that finds the best window of a chosen length
@@ -337,6 +353,11 @@ Ideas are welcome as a
 - **Repair "Energy-Charts will shut down the … endpoint":** Energy-Charts
   marked an endpoint this integration uses as deprecated. It keeps working
   for at least six months. Watch for an update of the integration.
+- **A card is missing in the card picker, or a card says "Custom element
+  doesn't exist":** reload the page in the browser after installing or
+  updating the integration; on Home Assistant 2026.3 it can take two
+  reloads. For Google Cast, see
+  [Dashboard cards](docs/dashboard-cards.md#google-cast).
 - **Diagnostics:** the integration entry offers **Download diagnostics**.
   The integration removes the postal code from the file.
 - **Debug logging:** enable it on the integration entry, or add

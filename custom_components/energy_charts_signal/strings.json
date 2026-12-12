@@ -81,6 +81,39 @@
         "uk": "United Kingdom",
         "xk": "Kosovo"
       }
+    },
+    "card_text": {
+      "options": {
+        "now": "Now",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "next_green": "Next green {time}",
+        "next_green_for": "for {duration}",
+        "green_until": "Green until {time}",
+        "green_until_at_least": "Green until at least {time}",
+        "greenest_at": "Greenest {time}",
+        "greenest_now": "Greenest now",
+        "greenest_today": "Greenest time today",
+        "greenest_24h": "Greenest time next 24 h",
+        "greenest_until": "Greenest time until {time}",
+        "greenest_time": "Greenest time",
+        "next_green_phase": "Next green phase",
+        "no_green_phase": "No green phase in the forecast",
+        "forecast_until": "Forecast until {time}",
+        "no_forecast_yet": "No forecast yet",
+        "solar": "Solar",
+        "wind": "Wind",
+        "other": "Other",
+        "renewable_share": "Renewable share",
+        "data_credit": "Data: Energy-Charts (Fraunhofer ISE), CC BY 4.0",
+        "select_country": "Select a country of Energy-Charts Signal.",
+        "editor_device": "Country",
+        "editor_show_name": "Show the country name",
+        "editor_show_share": "Show the renewable share",
+        "editor_show_strip": "Show the next 12 hours as a strip",
+        "editor_hours": "Hours shown",
+        "editor_max_phases": "Rows shown"
+      }
     }
   },
   "entity": {
@@ -117,6 +150,12 @@
           },
           "substitute": {
             "name": "Substitute values"
+          },
+          "forecast_end": {
+            "name": "Forecast until"
+          },
+          "interval_minutes": {
+            "name": "Interval length"
           }
         }
       },
