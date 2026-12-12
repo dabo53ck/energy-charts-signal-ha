@@ -6,71 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [v0.2.0-rc.8] - 2026-12-12
-
-### Fixed
-
-- In narrow columns the *Signal tile* card wraps the text below the signal
-  to a second line, so the time is no longer cut off.
-- The strip of the *Signal tile* card ends on a quarter hour, so its label
-  reads "05:00" instead of "05:01".
-
-## [v0.2.0-rc.7] - 2026-12-12
-
-### Fixed
-
-- The *Phase list* card shows a phase with a single share value as "65 %"
-  instead of "65-65 %".
-- The 25, 50 and 75 % labels of the *Source mix* card stay readable on the
-  coloured areas.
-
-## [v0.2.0-rc.6] - 2026-12-12
-
-### Fixed
-
-- The charts of the *Share bars*, *Today and tomorrow* and *Source mix*
-  cards have the right size again. In rc.5 they could stay empty or grow
-  far too tall.
-
-## [v0.2.0-rc.5] - 2026-12-12
-
-### Fixed
-
-- On narrow cards the *Source mix* chart no longer loses its signal strip
-  and time axis, and the charts of the other cards fill the card. The label
-  of the greenest time no longer sits on the dashed line that marks now.
-
-## [v0.2.0-rc.4] - 2026-12-12
-
-### Fixed
-
-- Cards no longer reach into the card below them. The *Best time* card
-  shows a time tomorrow without breaking it over two lines.
-
-## [v0.2.0-rc.3] - 2026-12-12
-
-### Fixed
-
-- The triangle that marks the greenest time is no longer cut in half at
-  the left edge of the charts. On the *Signal tile* it now sits above the
-  strip.
-
-### Changed
-
-- Bug reports and feature requests have *Dashboard cards* as an area.
-
-## [v0.2.0-rc.2] - 2026-12-12
-
-### Fixed
-
-- The *Today and tomorrow* and *Source mix* cards no longer grow taller
-  with every update.
-- The label of the greenest time is no longer cut off at the top of the
-  charts.
-- The *Phase list* marks the same greenest time as the other cards when it
-  is green now.
-
-## [v0.2.0-rc.1] - 2026-12-12
+## [v0.2.0] - 2026-12-12
 
 ### Added
 
@@ -81,6 +17,10 @@ All notable changes to this project are documented here. The format follows
   reload the page in the browser.
 - The *Renewable share* sensor has two new attributes: `forecast_end` and
   `interval_minutes`.
+
+### Changed
+
+- Bug reports and feature requests have *Dashboard cards* as an area.
 
 ## [v0.1.0] - 2026-12-11
 
