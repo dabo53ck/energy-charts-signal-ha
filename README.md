@@ -87,6 +87,23 @@ request, so the values become local by themselves once Energy-Charts uses
 it. Change or remove it under **Configure** on the entry. The integration
 never writes it to the log and removes it from diagnostics.
 
+## Dashboard cards
+
+The integration comes with six cards and two badges. Home Assistant loads
+them by itself, so you do not have to add a resource. Open **Edit dashboard → Add card** (or **Add
+badge**), search for *Energy-Charts Signal* and pick the country. After you
+install or update the integration, reload the page in the browser.
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/card-bars-dark.png">
+  <img src="docs/images/card-bars-light.png" alt="Share bars card: the next 12 hours as bars in the colours of the traffic signal, with the greenest time marked" width="500">
+</picture>
+</p>
+
+All cards, their options and the YAML names are in
+[Dashboard cards](docs/dashboard-cards.md).
+
 ## Entities
 
 Energy-Charts publishes one value per quarter hour, for some countries per
@@ -295,23 +312,6 @@ actions:
            | timestamp_custom('%H:%M') }},
         {{ state_attr('sensor.energy_charts_germany_greenest_time_today', 'share') }} %
 ```
-
-## Dashboard cards
-
-The integration comes with six cards and two badges. Home Assistant loads
-them by itself, so you do not have to add a resource. Open **Edit dashboard → Add card** (or **Add
-badge**), search for *Energy-Charts Signal* and pick the country. After you
-install or update the integration, reload the page in the browser.
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/card-bars-dark.png">
-  <img src="docs/images/card-bars-light.png" alt="Share bars card: the next 12 hours as bars in the colours of the traffic signal, with the greenest time marked" width="500">
-</picture>
-</p>
-
-All cards, their options and the YAML names are in
-[Dashboard cards](docs/dashboard-cards.md).
 
 ## What's next
 
