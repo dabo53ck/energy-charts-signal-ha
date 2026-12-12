@@ -437,7 +437,8 @@ function barChart(hass, uid, items, opts) {
     }
   }
   if (marker) {
-    const mx = x(marker.start) + (x(marker.end) - x(marker.start)) / 2;
+    // Kept 5 px inside the edges, so the triangle is never cut in half.
+    const mx = Math.min(width - 5, Math.max(5, x(marker.start) + (x(marker.end) - x(marker.start)) / 2));
     const my = height - (plot * Math.max(0, marker.share)) / top;
     const anchor = mx < 60 ? "start" : mx > width - 60 ? "end" : "middle";
     out += `<path d="M${(mx - 5).toFixed(1)} ${(my - 10).toFixed(1)} l5 6 l5 -6z" fill="var(--primary-text-color)"/>`;
@@ -776,12 +777,13 @@ class EcsTileCard extends EcsElement {
       rects += `<rect x="${x0.toFixed(1)}" y="0" width="${(width - x0).toFixed(1)}" height="12" fill="url(#hatch-${this._uid})"/>`;
     }
     const best = markedItem(country, items);
-    const mark = best ? `<path d="M${(x(best.start) + (x(best.end) - x(best.start)) / 2 - 4).toFixed(1)} 20 l4 -5 l4 5z" fill="var(--primary-text-color)"/>` : "";
-    return `<svg class="strip" width="${width}" height="36" aria-hidden="true">
+    const mx = best ? Math.min(width - 4, Math.max(4, x(best.start) + (x(best.end) - x(best.start)) / 2)) : 0;
+    const mark = best ? `<path d="M${(mx - 4).toFixed(1)} 0 l4 5 l4 -5z" fill="var(--primary-text-color)"/>` : "";
+    return `<svg class="strip" width="${width}" height="42" aria-hidden="true">
       <defs><clipPath id="clip-${this._uid}"><rect width="${width}" height="12" rx="4"/></clipPath>
       <pattern id="hatch-${this._uid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--divider-color)" stroke-width="2"/></pattern></defs>
-      <g clip-path="url(#clip-${this._uid})">${rects}</g>${mark}
-      <text x="0" y="34">${esc(text(hass, "now"))}</text><text x="${width}" y="34" text-anchor="end">${esc(formatTime(hass, to))}</text></svg>`;
+      <g clip-path="url(#clip-${this._uid})" transform="translate(0 7)">${rects}</g>${mark}
+      <text x="0" y="36">${esc(text(hass, "now"))}</text><text x="${width}" y="36" text-anchor="end">${esc(formatTime(hass, to))}</text></svg>`;
   }
 }
 

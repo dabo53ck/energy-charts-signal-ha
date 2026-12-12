@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.2.0-rc.3] - 2026-12-12
+
+### Fixed
+
+- The triangle that marks the greenest time is no longer cut in half at
+  the left edge of the charts. On the *Signal tile* it now sits above the
+  strip.
+
+### Changed
+
+- Bug reports and feature requests have *Dashboard cards* as an area.
+
 ## [v0.2.0-rc.2] - 2026-12-12
 
 ### Fixed

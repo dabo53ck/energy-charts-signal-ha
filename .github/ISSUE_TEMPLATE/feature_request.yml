@@ -11,6 +11,7 @@ body:
         - Sensors (renewable share, traffic signal, solar and wind, greenest times, next green phase)
         - Binary sensors (Green now, Greenest now)
         - Forecast (forecast attribute, updates, stale data)
+        - Dashboard cards (the cards and badges of the integration)
         - Diagnostics (the diagnostics download)
         - Documentation
         - Not sure

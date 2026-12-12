@@ -27,8 +27,9 @@ to open the details of its sensor.
 
 The sizes are columns × rows of a sections dashboard; you can make most
 cards larger or smaller. Where the forecast ends, the charts are hatched
-and say so. The cards mark the same greenest time as the *Greenest time*
-sensors, so cards and automations agree.
+and say so. A small triangle marks the greenest time ahead; it is the same
+time as the one of the *Greenest time* sensors, so cards and automations
+agree.
 
 ### Signal tile
 
