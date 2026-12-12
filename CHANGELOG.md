@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.2.0-rc.8] - 2026-12-12
+
+### Fixed
+
+- In narrow columns the *Signal tile* card wraps the text below the signal
+  to a second line, so the time is no longer cut off.
+- The strip of the *Signal tile* card ends on a quarter hour, so its label
+  reads "05:00" instead of "05:01".
+
 ## [v0.2.0-rc.7] - 2026-12-12
 
 ### Fixed

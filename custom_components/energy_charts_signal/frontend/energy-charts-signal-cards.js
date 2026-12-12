@@ -94,6 +94,12 @@ const toDate = (value) => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 const HOUR = 3600 * 1000;
+const QUARTER = 15 * 60 * 1000;
+
+// Keeps a time range ("09:45-16:45") and a share ("56 %") on one line when the text wraps.
+function keepTogether(value) {
+  return String(value).replace(/(\d) %/g, "$1\u00a0%").replace(/(\d)-(\d)/g, "$1\u2060-\u2060$2");
+}
 
 // Requested once per page; afterwards hass.localize knows the card texts.
 let textsRequested = false;
@@ -769,7 +775,9 @@ const TILE_CSS = `
   .tile { display: flex; gap: 10px; align-items: center; min-width: 0; }
   .tic { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
   .t1 { font-size: 14px; font-weight: 500; color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .t2 { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t1 { line-height: 18px; }
+  /* Longer languages need a second line in narrow columns; two lines still fit one grid row. */
+  .t2 { font-size: 12px; line-height: 15px; color: var(--secondary-text-color); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: break-word; }
   .lines { min-width: 0; }
   .strip { margin-top: 8px; }
 `;
@@ -795,7 +803,7 @@ class EcsTileCard extends EcsElement {
     }
     const color = signalColor(hass, country.signal);
     const line = nextLine(hass, country);
-    let inner = `<div class="tile"><span class="tic" style="background:color-mix(in srgb, ${color} 20%, transparent)">${houseIcon(hass, country.signal)}</span><div class="lines"><div class="t1">${esc(signalWord(hass, country, country.signal))} · ${esc(formatShare(hass, country.share))}</div><div class="t2">${dot(hass, line.dot)}${esc(line.text)}</div></div></div>`;
+    let inner = `<div class="tile"><span class="tic" style="background:color-mix(in srgb, ${color} 20%, transparent)">${houseIcon(hass, country.signal)}</span><div class="lines"><div class="t1">${esc(signalWord(hass, country, country.signal))} · ${esc(formatShare(hass, country.share))}</div><div class="t2">${dot(hass, line.dot)}${esc(keepTogether(line.text))}</div></div></div>`;
     if (this._config.show_strip) inner += this.strip(hass, country);
     const html = this.card(country, "share", inner, `${country.name}, ${signalWord(hass, country, country.signal)}, ${line.text}`);
     return this._config.show_strip ? html.replace("<ha-card ", '<ha-card class="with-strip" ') : html;
@@ -803,7 +811,8 @@ class EcsTileCard extends EcsElement {
 
   strip(hass, country) {
     const from = new Date();
-    const to = new Date(from.getTime() + 12 * HOUR);
+    // End on a quarter hour so the label shows a round time like 05:00.
+    const to = new Date(Math.floor((from.getTime() + 12 * HOUR) / QUARTER) * QUARTER);
     const width = this.width(240) + 12;
     const x = (date) => ((date - from) / (to - from)) * width;
     const items = inWindow(country.forecast, from, to);
