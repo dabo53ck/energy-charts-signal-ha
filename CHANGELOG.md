@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.0-rc.2] - 2026-12-13
+
+### Fixed
+
+- In the *Phase list* the signal word no longer runs into the share when the
+  times are long. "Forecast until" is left out when the last row already
+  ends there, so the line of the greenest window fits.
+- Time ranges such as *Next green* name the day only once and show midnight
+  as 24:00, for example "tomorrow 22:00-24:00".
+
 ## [v0.3.0-rc.1] - 2026-12-13
 
 ### Added
