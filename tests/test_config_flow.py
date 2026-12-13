@@ -15,6 +15,7 @@ from custom_components.energy_charts_signal.api import SIGNAL_URL
 from custom_components.energy_charts_signal.const import (
     CONF_COUNTRY,
     CONF_POSTAL_CODE,
+    CONF_WINDOW_DURATION,
     DOMAIN,
 )
 
@@ -184,6 +185,9 @@ async def test_country_already_configured(
     assert result["reason"] == "already_configured"
 
 
+TWO_HOURS = {"hours": 2, "minutes": 0, "seconds": 0}
+
+
 async def test_options_set_change_and_remove_postal_code(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
@@ -196,20 +200,60 @@ async def test_options_set_change_and_remove_postal_code(
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_POSTAL_CODE: "!"}
+        result["flow_id"], {CONF_POSTAL_CODE: "!", CONF_WINDOW_DURATION: TWO_HOURS}
     )
     assert result["errors"] == {CONF_POSTAL_CODE: "invalid_postal_code"}
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_POSTAL_CODE: "SW1A  1AA"}
+        result["flow_id"],
+        {CONF_POSTAL_CODE: "SW1A  1AA", CONF_WINDOW_DURATION: TWO_HOURS},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert mock_config_entry.options == {CONF_POSTAL_CODE: "SW1A 1AA"}
+    assert mock_config_entry.options == {
+        CONF_POSTAL_CODE: "SW1A 1AA",
+        CONF_WINDOW_DURATION: TWO_HOURS,
+    }
     await hass.async_block_till_done()
 
     result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
     assert _suggested(result, CONF_POSTAL_CODE) == "SW1A 1AA"
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_POSTAL_CODE: "  "}
+        result["flow_id"], {CONF_POSTAL_CODE: "  ", CONF_WINDOW_DURATION: TWO_HOURS}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert mock_config_entry.options == {}
+    assert mock_config_entry.options == {CONF_WINDOW_DURATION: TWO_HOURS}
+
+
+async def test_options_window_duration(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """The window length defaults to 2 hours and takes whole quarter hours."""
+    await setup_entry(hass, mock_config_entry)
+
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    assert _suggested(result, CONF_WINDOW_DURATION) == TWO_HOURS
+    for wrong in (
+        {"hours": 0, "minutes": 10, "seconds": 0},
+        {"hours": 1, "minutes": 20, "seconds": 0},
+        {"hours": 12, "minutes": 15, "seconds": 0},
+    ):
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_WINDOW_DURATION: wrong}
+        )
+        assert result["errors"] == {CONF_WINDOW_DURATION: "invalid_window_duration"}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_WINDOW_DURATION: {"hours": 2, "minutes": 45}}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert mock_config_entry.options == {
+        CONF_WINDOW_DURATION: {"hours": 2, "minutes": 45, "seconds": 0}
+    }
+    await hass.async_block_till_done()
+    result = await hass.config_entries.options.async_init(mock_config_entry.entry_id)
+    assert _suggested(result, CONF_WINDOW_DURATION) == {
+        "hours": 2,
+        "minutes": 45,
+        "seconds": 0,
+    }

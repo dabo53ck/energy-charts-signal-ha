@@ -27,17 +27,20 @@
   "options": {
     "step": {
       "init": {
-        "title": "Postleitzahl",
+        "title": "Optionen",
         "data": {
-          "postal_code": "Postleitzahl (optional)"
+          "postal_code": "Postleitzahl (optional)",
+          "window_duration": "Länge des grünsten Zeitfensters"
         },
         "data_description": {
-          "postal_code": "Energy-Charts wertet sie noch nicht aus. Leer lassen, um sie zu entfernen."
+          "postal_code": "Energy-Charts wertet sie noch nicht aus. Leer lassen, um sie zu entfernen.",
+          "window_duration": "Wie lange dein Gerät läuft, in ganzen Viertelstunden von 15 Minuten bis 12 Stunden. Die Sensoren zum grünsten Zeitfenster suchen den Abschnitt dieser Länge mit dem höchsten Anteil."
         }
       }
     },
     "error": {
-      "invalid_postal_code": "Gib eine Postleitzahl aus 2 bis 10 Buchstaben, Ziffern, Leerzeichen oder Bindestrichen ein."
+      "invalid_postal_code": "Gib eine Postleitzahl aus 2 bis 10 Buchstaben, Ziffern, Leerzeichen oder Bindestrichen ein.",
+      "invalid_window_duration": "Gib ganze Viertelstunden von 15 Minuten bis 12 Stunden ein."
     }
   },
   "selector": {
@@ -112,7 +115,8 @@
         "editor_show_share": "Ökostromanteil anzeigen",
         "editor_show_strip": "Die nächsten 12 Stunden als Streifen zeigen",
         "editor_hours": "Angezeigte Stunden",
-        "editor_max_phases": "Angezeigte Zeilen"
+        "editor_max_phases": "Angezeigte Zeilen",
+        "greenest_window": "Grünstes {duration}-Fenster: {time}"
       }
     }
   },
@@ -134,6 +138,14 @@
           },
           "best_share_24h": {
             "name": "Bester Anteil nächste 24 h"
+          }
+        }
+      },
+      "in_greenest_window": {
+        "name": "Im grünsten Zeitfenster",
+        "state_attributes": {
+          "until": {
+            "name": "Bis"
           }
         }
       }
@@ -271,6 +283,20 @@
             "name": "Prognose"
           }
         }
+      },
+      "greenest_window": {
+        "name": "Grünstes Zeitfenster",
+        "state_attributes": {
+          "end": {
+            "name": "Ende"
+          },
+          "share": {
+            "name": "Durchschnittlicher Anteil"
+          },
+          "duration_minutes": {
+            "name": "Länge (Minuten)"
+          }
+        }
       }
     }
   },
@@ -287,6 +313,42 @@
   "exceptions": {
     "update_failed": {
       "message": "Die Prognose konnte nicht abgerufen werden: {error}"
+    },
+    "entry_not_found": {
+      "message": "Kein Energy-Charts-Signal-Eintrag mit der ID {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "{entry} ist nicht geladen."
+    },
+    "invalid_duration": {
+      "message": "Die Dauer muss zwischen 15 Minuten und 24 Stunden liegen."
+    },
+    "invalid_range": {
+      "message": "Die Zeit zwischen „Beginn ab“ und „Ende bis“ ist kürzer als die Dauer."
+    }
+  },
+  "services": {
+    "find_greenest_window": {
+      "name": "Grünstes Zeitfenster finden",
+      "description": "Findet den Abschnitt der angegebenen Länge mit dem höchsten durchschnittlichen Ökostromanteil in der Prognose.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Land",
+          "description": "Der Energy-Charts-Signal-Eintrag des Landes."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Wie lange das Gerät läuft, von 15 Minuten bis 24 Stunden."
+        },
+        "start_after": {
+          "name": "Beginn ab",
+          "description": "Das Fenster beginnt zu dieser Zeit oder später. Standard: jetzt."
+        },
+        "end_before": {
+          "name": "Ende bis",
+          "description": "Das Fenster endet zu dieser Zeit oder früher. Standard: das Ende der Prognose."
+        }
+      }
     }
   }
 }

@@ -25,6 +25,7 @@ from .api import (
     SourceInterval,
 )
 from .const import CONF_COUNTRY, CONF_POSTAL_CODE, DOMAIN, UPDATE_INTERVAL
+from .window import Window, best_window, end_of_next_24h, option_duration
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -148,8 +149,17 @@ def _recent[T: _Timed](items: Iterable[T], now: datetime) -> tuple[T, ...]:
     )
 
 
-def _to_stored(data: CountryData) -> dict[str, Any]:
+def _to_stored(data: CountryData, window: Window | None = None) -> dict[str, Any]:
     return {
+        # The greenest window the entities showed, so a running one is kept
+        # across a restart. Older versions ignore it.
+        "window": None
+        if window is None
+        else {
+            "start": window.start.isoformat(),
+            "end": window.end.isoformat(),
+            "share": window.share,
+        },
         "generated_at": None
         if data.generated_at is None
         else data.generated_at.isoformat(),
@@ -211,6 +221,21 @@ def _from_stored(data: Mapping[str, Any]) -> CountryData:
     )
 
 
+def _window_from_stored(data: Mapping[str, Any]) -> Window | None:
+    """The stored greenest window, if there is a valid one."""
+    value = data.get("window")
+    if not isinstance(value, Mapping):
+        return None
+    try:
+        return Window(
+            start=datetime.fromisoformat(value["start"]),
+            end=datetime.fromisoformat(value["end"]),
+            share=float(value["share"]),
+        )
+    except KeyError, TypeError, ValueError:
+        return None
+
+
 @dataclass(slots=True)
 class EcsRuntimeData:
     """Objects that live as long as the config entry is loaded."""
@@ -242,6 +267,7 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, storage_key(entry.entry_id)
         )
+        self._window: Window | None = None
 
     @property
     def country(self) -> str:
@@ -254,6 +280,55 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
         """The postal code from the options, if any."""
         value = self.config_entry.options.get(CONF_POSTAL_CODE)
         return value if isinstance(value, str) and value else None
+
+    @property
+    def window_duration(self) -> timedelta:
+        """Length of the greenest window, from the options."""
+        return option_duration(self.config_entry.options)
+
+    def greenest_window(self, now: datetime) -> Window | None:
+        """The window of the set length with the highest share ahead.
+
+        Windows start at the start of an interval from now on and within
+        the next 24 hours, so the binary sensor turns on at a boundary, when
+        the entities update. Once a window has started it is kept until its
+        end, even if a newer forecast finds a better one later: an appliance
+        started at its beginning is running by then.
+        """
+        data = self.data
+        duration = self.window_duration
+        kept = self._window
+        found: Window | None
+        if (
+            kept is not None
+            and kept.contains(now)
+            and kept.end - kept.start == duration
+        ):
+            found = self._refreshed(data, kept)
+        else:
+            found = best_window(
+                data.intervals,
+                first_start=now,
+                latest_start=end_of_next_24h(now),
+                duration=duration,
+            )
+        if found != kept:
+            self._window = found
+            self._store.async_delay_save(
+                lambda: _to_stored(self.data, self._window), STORAGE_SAVE_DELAY
+            )
+        return found
+
+    @staticmethod
+    def _refreshed(data: CountryData, kept: Window) -> Window:
+        """The kept window with its share from the newest forecast."""
+        newer = best_window(
+            data.intervals,
+            first_start=kept.start,
+            latest_start=kept.start + timedelta(seconds=1),
+            duration=kept.end - kept.start,
+        )
+        return kept if newer is None else newer
 
     @property
     def using_previous_forecast(self) -> bool:
@@ -274,6 +349,7 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
         except (KeyError, TypeError, ValueError) as err:
             _LOGGER.debug("%s: Ignoring the stored forecast: %r", self.country, err)
             return
+        self._window = _window_from_stored(stored)
         _LOGGER.debug(
             "%s: Loaded the stored forecast up to %s",
             self.country,
@@ -342,7 +418,9 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
                 "the entities are unavailable",
                 self.country,
             )
-        self._store.async_delay_save(lambda: _to_stored(data), STORAGE_SAVE_DELAY)
+        self._store.async_delay_save(
+            lambda: _to_stored(data, self._window), STORAGE_SAVE_DELAY
+        )
         return data
 
     async def _async_update_sources(

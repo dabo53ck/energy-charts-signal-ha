@@ -24,7 +24,11 @@ async def async_setup_entry(
     """Add the binary sensors of one country."""
     coordinator = entry.runtime_data.coordinator
     async_add_entities(
-        [EcsGreenNowSensor(coordinator), EcsGreenestNowSensor(coordinator)]
+        [
+            EcsGreenNowSensor(coordinator),
+            EcsGreenestNowSensor(coordinator),
+            EcsInGreenestWindowSensor(coordinator),
+        ]
     )
 
 
@@ -87,3 +91,32 @@ class EcsGreenestNowSensor(EcsEntity, BinarySensorEntity):
             "share": None if item is None else item.share,
             "best_share_24h": self._best_ahead(),
         }
+
+
+class EcsInGreenestWindowSensor(EcsEntity, BinarySensorEntity):
+    """On while the greenest window of the set length is running.
+
+    The trigger for appliances that run for hours: it turns on at the start
+    of the window the sensor "Greenest window" shows. Unknown while the
+    forecast is too short for a window.
+    """
+
+    def __init__(self, coordinator: EcsCoordinator) -> None:
+        """Set up the binary sensor."""
+        super().__init__(coordinator, "in_greenest_window")
+
+    @property
+    def is_on(self) -> bool | None:
+        """True from the start to the end of the window."""
+        now = dt_util.utcnow()
+        window = self.coordinator.greenest_window(now)
+        return None if window is None else window.contains(now)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Until when the running window lasts."""
+        now = dt_util.utcnow()
+        window = self.coordinator.greenest_window(now)
+        if window is None or not window.contains(now):
+            return {"until": None}
+        return {"until": local_iso(window.end)}

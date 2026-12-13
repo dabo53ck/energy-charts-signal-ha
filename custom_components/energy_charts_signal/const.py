@@ -16,6 +16,17 @@ CONF_POSTAL_CODE: Final = "postal_code"
 # The API makes a new forecast about every 15 minutes (``generated_at``).
 UPDATE_INTERVAL: Final = timedelta(minutes=15)
 
+# Length of the greenest window the sensors show, from the entry options as
+# a duration selector value ({"hours": 2, "minutes": 0, "seconds": 0}).
+CONF_WINDOW_DURATION: Final = "window_duration"
+DEFAULT_WINDOW_DURATION: Final = timedelta(hours=2)
+# Whole quarter hours, so a window ends on an interval boundary, when the
+# entities update anyway. Twelve hours still fit into most forecasts.
+WINDOW_STEP: Final = timedelta(minutes=15)
+MAX_WINDOW_DURATION: Final = timedelta(hours=12)
+
+SERVICE_FIND_GREENEST_WINDOW: Final = "find_greenest_window"
+
 ATTRIBUTION: Final = "Data: energy-charts.info (Fraunhofer ISE), CC BY 4.0"
 WEBSITE_URL: Final = "https://www.energy-charts.info"
 

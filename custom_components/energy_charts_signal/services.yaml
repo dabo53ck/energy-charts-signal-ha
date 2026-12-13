@@ -1,0 +1,18 @@
+find_greenest_window:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: energy_charts_signal
+    duration:
+      required: true
+      example: "02:30:00"
+      selector:
+        duration:
+    start_after:
+      selector:
+        datetime:
+    end_before:
+      selector:
+        datetime:

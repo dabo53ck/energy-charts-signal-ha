@@ -27,17 +27,20 @@
   "options": {
     "step": {
       "init": {
-        "title": "Kod pocztowy",
+        "title": "Opcje",
         "data": {
-          "postal_code": "Kod pocztowy (opcjonalnie)"
+          "postal_code": "Kod pocztowy (opcjonalnie)",
+          "window_duration": "Długość najbardziej zielonego okna"
         },
         "data_description": {
-          "postal_code": "Energy-Charts jeszcze go nie używa. Pozostaw puste, aby go usunąć."
+          "postal_code": "Energy-Charts jeszcze go nie używa. Pozostaw puste, aby go usunąć.",
+          "window_duration": "Jak długo pracuje urządzenie, w pełnych kwadransach od 15 minut do 12 godzin. Czujniki najbardziej zielonego okna szukają odcinka tej długości z najwyższym udziałem."
         }
       }
     },
     "error": {
-      "invalid_postal_code": "Podaj kod pocztowy złożony z 2 do 10 liter, cyfr, spacji lub myślników."
+      "invalid_postal_code": "Podaj kod pocztowy złożony z 2 do 10 liter, cyfr, spacji lub myślników.",
+      "invalid_window_duration": "Podaj pełne kwadranse od 15 minut do 12 godzin."
     }
   },
   "selector": {
@@ -112,7 +115,8 @@
         "editor_show_share": "Pokaż udział OZE",
         "editor_show_strip": "Pokaż najbliższe 12 godzin jako pasek",
         "editor_hours": "Wyświetlane godziny",
-        "editor_max_phases": "Wyświetlane wiersze"
+        "editor_max_phases": "Wyświetlane wiersze",
+        "greenest_window": "Najbardziej zielone okno {duration}: {time}"
       }
     }
   },
@@ -134,6 +138,14 @@
           },
           "best_share_24h": {
             "name": "Najlepszy udział w ciągu 24 h"
+          }
+        }
+      },
+      "in_greenest_window": {
+        "name": "W najbardziej zielonym oknie",
+        "state_attributes": {
+          "until": {
+            "name": "Do"
           }
         }
       }
@@ -271,6 +283,20 @@
             "name": "Prognoza"
           }
         }
+      },
+      "greenest_window": {
+        "name": "Najbardziej zielone okno",
+        "state_attributes": {
+          "end": {
+            "name": "Koniec"
+          },
+          "share": {
+            "name": "Średni udział"
+          },
+          "duration_minutes": {
+            "name": "Długość (minuty)"
+          }
+        }
       }
     }
   },
@@ -287,6 +313,42 @@
   "exceptions": {
     "update_failed": {
       "message": "Nie udało się pobrać prognozy: {error}"
+    },
+    "entry_not_found": {
+      "message": "Brak wpisu Energy-Charts Signal o ID {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "{entry} nie jest załadowany."
+    },
+    "invalid_duration": {
+      "message": "Czas trwania musi wynosić od 15 minut do 24 godzin."
+    },
+    "invalid_range": {
+      "message": "Czas między „Początek po” a „Koniec przed” jest krótszy niż czas trwania."
+    }
+  },
+  "services": {
+    "find_greenest_window": {
+      "name": "Znajdź najbardziej zielone okno",
+      "description": "Znajduje w prognozie odcinek podanej długości z najwyższym średnim udziałem OZE.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Kraj",
+          "description": "Wpis Energy-Charts Signal danego kraju."
+        },
+        "duration": {
+          "name": "Czas trwania",
+          "description": "Jak długo pracuje urządzenie, od 15 minut do 24 godzin."
+        },
+        "start_after": {
+          "name": "Początek po",
+          "description": "Okno zaczyna się o tej godzinie lub później. Domyślnie: teraz."
+        },
+        "end_before": {
+          "name": "Koniec przed",
+          "description": "Okno kończy się o tej godzinie lub wcześniej. Domyślnie: koniec prognozy."
+        }
+      }
     }
   }
 }

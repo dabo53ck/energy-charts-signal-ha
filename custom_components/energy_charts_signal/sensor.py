@@ -149,6 +149,7 @@ async def async_setup_entry(
             EcsGreenestSensor(coordinator, "greenest_today", end_of_today),
             EcsGreenestSensor(coordinator, "greenest_24h", end_of_next_24h),
             EcsNextGreenSensor(coordinator),
+            EcsGreenestWindowSensor(coordinator),
             EcsForecastEndSensor(coordinator),
         ]
     )
@@ -375,6 +376,40 @@ class EcsNextGreenSensor(EcsEntity, SensorEntity):
         return {
             "end": local_iso(end),
             "duration_minutes": round((end - start).total_seconds() / 60),
+        }
+
+
+class EcsGreenestWindowSensor(EcsEntity, SensorEntity):
+    """Start of the greenest window of the length set in the options.
+
+    For appliances that run for hours: the stretch with the highest average
+    share, starting within the next 24 hours. Once it has started it stays
+    until its end, so the state can lie in the past while it runs; "In
+    greenest window" tells whether it is running.
+    """
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, coordinator: EcsCoordinator) -> None:
+        """Set up the sensor."""
+        super().__init__(coordinator, "greenest_window")
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Start of the window; unknown when the forecast is too short."""
+        window = self.coordinator.greenest_window(dt_util.utcnow())
+        return None if window is None else window.start
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """End, average share and length of the window."""
+        window = self.coordinator.greenest_window(dt_util.utcnow())
+        return {
+            "end": None if window is None else local_iso(window.end),
+            "share": None if window is None else window.share,
+            "duration_minutes": round(
+                self.coordinator.window_duration.total_seconds() / 60
+            ),
         }
 
 

@@ -53,6 +53,7 @@ async def test_setup_and_unload(
             "greenest_today",
             "greenest_24h",
             "next_green",
+            "greenest_window",
             "forecast_end",
             "solar_share",
             "wind_share",
@@ -61,6 +62,7 @@ async def test_setup_and_unload(
             "other_share",
             "green_now",
             "greenest_now",
+            "in_greenest_window",
         )
     )
     assert all(entity.device_id == device.id for entity in entities)

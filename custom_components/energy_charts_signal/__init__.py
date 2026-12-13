@@ -23,14 +23,16 @@ from .coordinator import (
     storage_key,
 )
 from .frontend import async_register_cards
+from .services import async_setup_services
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Serve the dashboard cards, once for all entries."""
+    """Serve the dashboard cards and register the actions, once for all entries."""
     await async_register_cards(hass)
+    async_setup_services(hass)
     return True
 
 

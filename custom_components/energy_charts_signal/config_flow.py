@@ -15,6 +15,8 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import translation
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    DurationSelector,
+    DurationSelectorConfig,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -26,11 +28,13 @@ from .api import EcsClient, EcsConnectionError, EcsError
 from .const import (
     CONF_COUNTRY,
     CONF_POSTAL_CODE,
+    CONF_WINDOW_DURATION,
     COUNTRIES,
     DOMAIN,
     HA_COUNTRY_ALIASES,
 )
 from .coordinator import EcsConfigEntry
+from .window import from_duration, option_duration, to_duration, valid_duration
 
 try:
     import probatio as vol
@@ -52,6 +56,7 @@ _COUNTRY_SELECTOR = SelectSelector(
     )
 )
 _TEXT = TextSelector()
+_DURATION = DurationSelector(DurationSelectorConfig(enable_day=False))
 
 
 def _default_country(hass: HomeAssistant) -> str | None:
@@ -157,25 +162,45 @@ class EcsConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class EcsOptionsFlow(OptionsFlowWithReload):
-    """Change or remove the postal code."""
+    """Change the postal code and the length of the greenest window."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Ask for the postal code; an empty field removes it."""
+        """Ask for the postal code (empty removes it) and the window length."""
         errors: dict[str, str] = {}
         if user_input is not None:
             postal_code = _clean_postal_code(user_input)
-            if postal_code is None:
-                return self.async_create_entry(data={})
-            if _POSTAL_CODE_RE.match(postal_code):
-                return self.async_create_entry(data={CONF_POSTAL_CODE: postal_code})
-            errors[CONF_POSTAL_CODE] = "invalid_postal_code"
+            duration = to_duration(user_input.get(CONF_WINDOW_DURATION))
+            if postal_code is not None and not _POSTAL_CODE_RE.match(postal_code):
+                errors[CONF_POSTAL_CODE] = "invalid_postal_code"
+            if duration is None or not valid_duration(duration):
+                errors[CONF_WINDOW_DURATION] = "invalid_window_duration"
+            if not errors and duration is not None:
+                data: dict[str, Any] = {CONF_WINDOW_DURATION: from_duration(duration)}
+                if postal_code is not None:
+                    data[CONF_POSTAL_CODE] = postal_code
+                return self.async_create_entry(data=data)
+        suggested = (
+            user_input
+            if user_input is not None
+            else {
+                **self.config_entry.options,
+                CONF_WINDOW_DURATION: from_duration(
+                    option_duration(self.config_entry.options)
+                ),
+            }
+        )
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema({vol.Optional(CONF_POSTAL_CODE): _TEXT}),
-                user_input if user_input is not None else self.config_entry.options,
+                vol.Schema(
+                    {
+                        vol.Optional(CONF_POSTAL_CODE): _TEXT,
+                        vol.Required(CONF_WINDOW_DURATION): _DURATION,
+                    }
+                ),
+                suggested,
             ),
             errors=errors,
         )

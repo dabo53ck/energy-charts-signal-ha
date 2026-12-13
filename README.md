@@ -37,6 +37,9 @@ electricity is greenest.
   country, and the **other renewables** such as hydro and biomass. Separate
   onshore and offshore wind sensors exist but start disabled.
 - **Binary sensors** for automations: *Green now* and *Greenest now*.
+- **Greenest window** of a length you set, for appliances that run for
+  hours: a sensor with its start, a binary sensor that is on while it runs,
+  and an action for other lengths and time limits.
 - **Dashboard cards and badges** that come with the integration: six cards
   and two badges, from a tile to a chart of today and tomorrow.
 - **No account or token needed.** One entry per country. 27 countries had
@@ -87,6 +90,10 @@ request, so the values become local by themselves once Energy-Charts uses
 it. Change or remove it under **Configure** on the entry. The integration
 never writes it to the log and removes it from diagnostics.
 
+**Greenest window:** Under **Configure** on the entry, set how long your
+appliance runs, in whole quarter hours up to 12 hours (default 2 hours). The
+*Greenest window* sensors use that length.
+
 ## Dashboard cards
 
 The integration comes with six cards and two badges. Home Assistant loads
@@ -125,6 +132,7 @@ them up on the device page before copying the examples below.
 | Greenest time today | timestamp | When the interval with the highest share still ahead today starts. |
 | Greenest time next 24 h | timestamp | The same for the next 24 hours, as far as the forecast reaches. |
 | Next green phase | timestamp | When the signal next turns green. While it is green, this is the phase after the current one. |
+| Greenest window | timestamp | Start of the stretch of the set length with the highest average share, starting within the next 24 hours. Once it has started it stays until its end. |
 | Solar share | % | Part of the consumption that solar power covers in the current interval. Not available for Norway. |
 | Wind share | % | The same for wind power, on land and at sea together. Not available for Czechia and Slovakia. |
 | Onshore wind share | % | Only the wind power on land. Not available for Czechia and Slovakia. Disabled by default. |
@@ -132,12 +140,15 @@ them up on the device page before copying the examples below.
 | Other renewable share | % | The rest of the renewable share: hydro, biomass and geothermal power. Not available for Czechia and Slovakia. |
 | Green now | on/off | On while the traffic signal is green. |
 | Greenest now | on/off | On when no interval of the next 24 hours has a higher share than the current one. |
+| In greenest window | on/off | On while the greenest window is running. |
 | Forecast until | timestamp | Diagnostic: end of the forecast. Disabled by default. |
 
 Home Assistant shows the timestamp sensors as a time or as "in 3 hours". A
 sensor is *unknown* when it has nothing to show: *Next green phase* while
 the forecast has no green phase, and the *Greenest time* sensors and
 *Greenest now* in the last interval of the forecast.
+*Greenest window* and *In greenest window* are unknown while no window of
+the set length fits into the rest of the forecast.
 
 Attributes:
 
@@ -152,6 +163,8 @@ Attributes:
 | Greenest time … | `window_end` | Until when the sensor looked: midnight, or 24 hours after the start of the current quarter hour. |
 | Greenest time … | `window_complete` | `true` when the forecast covers that whole time. `false` when it ends earlier; a greener time can then still show up once the forecast grows. |
 | Next green phase | `end`, `duration_minutes` | End and length of the phase. |
+| Greenest window | `end`, `share`, `duration_minutes` | End of the window, its average share and its length. |
+| In greenest window | `until` | End of the running window. |
 | Solar, wind, other shares | `forecast` | List of `{start, share}`. Not recorded. |
 | Green now | `until` | End of the current green phase. |
 | Forecast until | `generated_at` | The same as for *Renewable share*. Not recorded. |
@@ -196,6 +209,7 @@ Devices & services → Helpers → Create helper → Threshold**) on the
 | Run something at the best time of the day | *Greenest now* or *Greenest time today* |
 | Run something whenever the share is high enough for you | A **Threshold** helper on *Renewable share* |
 | Know whether the share is high for your country | *Traffic signal* or *Green now* |
+| Run an appliance that runs for hours in the greenest stretch | *In greenest window* |
 
 Do not build an automation on the traffic signal alone. In a week with
 little wind and sun it stays red for days, and an automation waiting for
@@ -220,6 +234,17 @@ instead. Use *Greenest now* for something that has to run today anyway, so
 it runs at the best time still ahead. As long as the forecast ends at
 midnight, *Greenest now* compares only with the rest of today. More in
 [Green now and Greenest now](docs/how-it-works.md#green-now-and-greenest-now).
+
+### Greenest time or greenest window?
+
+*Greenest time* names the single greenest interval of 15 minutes or an hour.
+An appliance that starts there and runs for two hours can run on into hours
+with a much lower share. *Greenest window* looks at the average over the
+whole run, so it often starts a bit earlier. Set its length to how long your
+appliance runs. Once the window has started it stays until its end, even if
+a newer forecast finds a better one later, so an automation that started the
+appliance does not see it jump. For other lengths or time limits, use the
+action [Find greenest window](#find-greenest-window).
 
 ### Solar and wind
 
@@ -250,6 +275,48 @@ Energy-Charts can add or change countries at any time.
 Slovenia and the countries without data are in the list, but setup refuses
 them until Energy-Charts sends data for the current time.
 
+## Actions
+
+### Find greenest window
+
+`energy_charts_signal.find_greenest_window` finds the stretch of a given
+length with the highest average share in the forecast and returns it, for a
+script or an automation with a response variable.
+
+| Field | Required | What it does |
+|---|---|---|
+| `config_entry_id` | yes | The entry of the country. |
+| `duration` | yes | How long the appliance runs, from 15 minutes to 24 hours, for example `"03:00:00"`. |
+| `start_after` | no | The window starts at this time or later. Default: now. |
+| `end_before` | no | The window ends at this time or earlier. Default: the end of the forecast. |
+
+The response has `start`, `end` and `share` of the window, all `null` when
+no window fits into the forecast, plus `duration_minutes` and
+`forecast_end`. In the action editor you pick the country; in YAML,
+`config_entry_id` is the ID of the entry, which is in the address of the
+entry's page.
+
+Find the greenest 4 hours to charge the car before 7:00 tomorrow and send
+them:
+
+```yaml
+actions:
+  - action: energy_charts_signal.find_greenest_window
+    data:
+      config_entry_id: 01JEXAMPLEENTRY00000000000
+      duration: "04:00:00"
+      end_before: "{{ today_at('07:00') + timedelta(days=1) }}"
+    response_variable: window
+  - condition: template
+    value_template: "{{ window.start is not none }}"
+  - action: notify.notify
+    data:
+      message: >
+        Charge the car from
+        {{ as_timestamp(window.start) | timestamp_custom('%H:%M') }}
+        ({{ window.share }} % renewable).
+```
+
 ## Examples
 
 The entity IDs are those of an English Home Assistant with the entry
@@ -278,6 +345,31 @@ actions:
   - action: input_boolean.turn_off
     target:
       entity_id: input_boolean.washing_machine_loaded
+```
+
+Start the dishwasher in the greenest window once it is loaded. Set the
+window length under **Configure** to how long the programme runs:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id:
+      - binary_sensor.energy_charts_germany_in_greenest_window
+      - input_boolean.dishwasher_loaded
+    to: "on"
+conditions:
+  - condition: state
+    entity_id:
+      - binary_sensor.energy_charts_germany_in_greenest_window
+      - input_boolean.dishwasher_loaded
+    state: "on"
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.dishwasher
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.dishwasher_loaded
 ```
 
 Start the dishwasher when the renewable share rises above 50 %:
@@ -317,10 +409,8 @@ actions:
 
 Planned, without a date:
 
-- **Greenest window for longer runs.** A dishwasher or washing machine runs
-  for two or three hours, while *Greenest time* names a single interval. The
-  plan is a sensor or action that finds the best window of a chosen length
-  in the next 24 hours.
+- **Day-ahead price** as an option, with the cheapest time like the greenest
+  time (#27).
 - **Hydro, biomass and geothermal one by one.** *Other renewable share*
   puts them together. Separate sensors, disabled by default, would help in
   countries like Norway or Austria, where hydro is most of the renewable

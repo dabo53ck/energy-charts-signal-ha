@@ -34,6 +34,7 @@ const EN = {
   next_green_phase: "Next green phase",
   no_green_phase: "No green phase in the forecast",
   forecast_until: "Forecast until {time}",
+  greenest_window: "Greenest {duration} window: {time}",
   no_forecast_yet: "No forecast yet",
   solar: "Solar",
   wind: "Wind",
@@ -311,6 +312,7 @@ function readCountry(hass, deviceId) {
   const best24 = st("greenest_24h");
   const bestToday = st("greenest_today");
   const nextGreen = st("next_green");
+  const windowEntity = st("greenest_window");
   const sourceSeries = (key) => {
     const entity = st(key);
     if (!entity || !Array.isArray(entity.attributes?.forecast)) return null;
@@ -333,7 +335,7 @@ function readCountry(hass, deviceId) {
       : null;
   return {
     ids,
-    states: [share, signal, greenNow, greenestNow, best24, bestToday, nextGreen, st("solar_share"), st("wind_share"), st("other_share")],
+    states: [share, signal, greenNow, greenestNow, best24, bestToday, nextGreen, windowEntity, st("solar_share"), st("wind_share"), st("other_share")],
     name: countryName(hass, deviceId),
     available,
     shareObj: share,
@@ -349,6 +351,14 @@ function readCountry(hass, deviceId) {
     greenestNow: greenestNow?.state === "on",
     best: best(best24),
     bestToday: best(bestToday),
+    window:
+      toDate(windowEntity?.state) && toDate(windowEntity.attributes?.end)
+        ? {
+            start: toDate(windowEntity.state),
+            end: toDate(windowEntity.attributes.end),
+            share: windowEntity.attributes.share,
+          }
+        : null,
     next: toDate(nextGreen?.state)
       ? { start: toDate(nextGreen.state), end: toDate(nextGreen.attributes?.end) }
       : null,
@@ -419,7 +429,7 @@ function chip(hass, country, compact = false) {
 // Bars from `from` to `to`, placed by time; height is the share, colour the
 // signal. Hatched after the end of the forecast.
 function barChart(hass, uid, items, opts) {
-  const { from, to, width, height, past = [], marker, ticks = [], nowLine = false, forecastEnd } = opts;
+  const { from, to, width, height, past = [], marker, ticks = [], nowLine = false, forecastEnd, band } = opts;
   const span = to - from;
   const x = (date) => ((date - from) / span) * width;
   // Room above the highest bar for the marker and its label.
@@ -434,7 +444,16 @@ function barChart(hass, uid, items, opts) {
     const hatch = item.signal === "grid_congestion" ? ` stroke="var(--primary-text-color)" stroke-width="0.6" stroke-dasharray="2 2"` : "";
     return `<rect x="${(x0 + gap / 2).toFixed(1)}" y="${(height - h).toFixed(1)}" width="${Math.max(0.8, x1 - x0 - gap).toFixed(1)}" height="${h.toFixed(1)}" rx="1" fill="${signalColor(hass, item.signal)}" opacity="${dim ? 0.35 : 1}"${hatch}/>`;
   };
-  let out = past.map((item) => bar(item, true)).join("") + items.map((item) => bar(item, false)).join("");
+  let out = "";
+  // The greenest window as a light band behind the bars, with a line on top.
+  if (band && band.end > from && band.start < to) {
+    const b0 = Math.max(0, x(band.start));
+    const b1 = Math.min(width, x(band.end));
+    const green = signalColor(hass, "green");
+    out += `<rect x="${b0.toFixed(1)}" y="0" width="${(b1 - b0).toFixed(1)}" height="${height}" rx="3" fill="${green}" opacity="0.14"/>`;
+    out += `<rect x="${b0.toFixed(1)}" y="0" width="${(b1 - b0).toFixed(1)}" height="3" rx="1.5" fill="${green}"/>`;
+  }
+  out += past.map((item) => bar(item, true)).join("") + items.map((item) => bar(item, false)).join("");
   if (forecastEnd && forecastEnd < to) {
     const x0 = Math.max(0, x(forecastEnd));
     out += `<rect x="${x0.toFixed(1)}" y="${(height * 0.3).toFixed(1)}" width="${(width - x0).toFixed(1)}" height="${(height * 0.7).toFixed(1)}" fill="url(#hatch-${uid})"/>`;
@@ -509,6 +528,20 @@ function markedItem(country, items) {
     if (named) return named;
   }
   return highest(items);
+}
+
+// "Greenest 2 h window: 15:00-17:00 · 80 %", or "Now-14:00" while it runs.
+function windowLine(hass, country) {
+  const win = country.window;
+  if (!win) return "";
+  const now = new Date();
+  const from = win.start <= now ? text(hass, "now") : formatWhen(hass, win.start);
+  // The day only once: "tomorrow 15:00-17:00", as in the phase rows.
+  const sameDay = dayOffset(hass, win.start) === dayOffset(hass, win.end) && wallClock(hass, win.end).minutes !== 0;
+  const to = sameDay ? formatTime(hass, win.end) : formatEnd(hass, win.end);
+  const time = `${from}-${to} · ${formatShare(hass, win.share)}`;
+  const line = text(hass, "greenest_window", { duration: formatDuration(hass, win.end - win.start), time });
+  return `<div class="win"><i style="background:${signalColor(hass, "green")}"></i>${esc(keepTogether(line))}</div>`;
 }
 
 // ---------- base element ----------
@@ -918,6 +951,7 @@ class EcsBarsCard extends EcsElement {
           marker: best && { ...best, label: `${formatWhen(hass, best.start)} · ${formatShare(hass, best.share)}` },
           ticks: hourTicks(hass, from, to, narrow ? hours / 3 : hours / 4, text(hass, "now")),
           forecastEnd: country.forecastEnd,
+          band: country.window,
         }),
     };
     return this.card(country, "share", `${head}<div class="slot" data-slot="chart" style="margin-top:8px;min-height:120px"></div>`);
@@ -932,6 +966,8 @@ const PHASES_CSS = `
   .ph .range { color: var(--secondary-text-color); }
   .tag { font-size: 11px; border: 1px solid var(--divider-color); border-radius: 10px; padding: 1px 7px; white-space: nowrap; }
   .foot { font-size: 12px; color: var(--secondary-text-color); text-align: end; margin-top: auto; }
+  .win { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--primary-text-color); border-top: 1px solid var(--divider-color); margin-top: 10px; padding-top: 8px; }
+  .win i { width: 14px; height: 10px; border-radius: 3px; opacity: 0.5; flex: none; }
 `;
 
 class EcsPhasesCard extends EcsElement {
@@ -984,7 +1020,7 @@ class EcsPhasesCard extends EcsElement {
     const foot = country.forecastEnd
       ? `<div class="foot">${esc(text(hass, "forecast_until", { time: formatEnd(hass, country.forecastEnd) }))}</div>`
       : "";
-    return this.card(country, "share", `${head}<div class="list${narrow ? " narrow" : ""}">${rows.join("")}</div>${foot}`);
+    return this.card(country, "share", `${head}<div class="list${narrow ? " narrow" : ""}">${rows.join("")}</div>${windowLine(hass, country)}${foot}`);
   }
 }
 
@@ -1118,6 +1154,7 @@ class EcsTwoDayCard extends EcsElement {
       marker: bestToday && { ...bestToday, label: `${formatTime(hass, bestToday.start)} · ${formatShare(hass, bestToday.share)}` },
       ticks: ticks(today, tomorrow),
       forecastEnd: country.forecastEnd,
+      band: country.window,
     });
     const next = inWindow(country.forecast, tomorrow, after);
     let tomorrowChart;
@@ -1133,6 +1170,7 @@ class EcsTwoDayCard extends EcsElement {
         marker: bestTomorrow && { ...bestTomorrow, label: `${formatTime(hass, bestTomorrow.start)} · ${formatShare(hass, bestTomorrow.share)}` },
         ticks: ticks(tomorrow, after),
         forecastEnd: country.forecastEnd,
+        band: country.window,
       });
     } else {
       tomorrowChart = `<div class="empty">${esc(text(hass, "no_forecast_yet"))}</div>`;

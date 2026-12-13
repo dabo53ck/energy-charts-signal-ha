@@ -31,6 +31,10 @@ and say so. A small triangle marks the greenest time ahead; it is the same
 time as the one of the *Greenest time* sensors, so cards and automations
 agree.
 
+When the *Greenest window* sensor has a window, the *Share bars* and *Today
+and tomorrow* charts show it as a light green band, and the *Phase list*
+names it below the phases.
+
 ### Signal tile
 
 <picture>
