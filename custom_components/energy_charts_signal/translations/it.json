@@ -116,7 +116,8 @@
         "editor_show_strip": "Mostra le prossime 12 ore come striscia",
         "editor_hours": "Ore mostrate",
         "editor_max_phases": "Righe mostrate",
-        "greenest_window": "Finestra di {duration} più verde: {time}"
+        "greenest_window": "Finestra di {duration} più verde: {time}",
+        "greenest_now_until": "Il più verde fino alle {time}"
       }
     }
   },

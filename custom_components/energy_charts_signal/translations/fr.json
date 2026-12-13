@@ -116,7 +116,8 @@
         "editor_show_strip": "Afficher les 12 prochaines heures sous forme de bande",
         "editor_hours": "Heures affichées",
         "editor_max_phases": "Lignes affichées",
-        "greenest_window": "Fenêtre de {duration} la plus verte : {time}"
+        "greenest_window": "Fenêtre de {duration} la plus verte : {time}",
+        "greenest_now_until": "Le plus vert jusqu'à {time}"
       }
     }
   },

@@ -27,6 +27,7 @@ const EN = {
   green_until_at_least: "Green until at least {time}",
   greenest_at: "Greenest {time}",
   greenest_now: "Greenest now",
+  greenest_now_until: "Greenest until {time}",
   greenest_today: "Greenest time today",
   greenest_24h: "Greenest time next 24 h",
   greenest_until: "Greenest time until {time}",
@@ -427,6 +428,22 @@ function bestLabel(hass, country) {
   const clock = wallClock(hass, end);
   if (clock.minutes === 0 && dayOffset(hass, end) === 1) return text(hass, "greenest_today");
   return text(hass, "greenest_until", { time: formatEnd(hass, end) });
+}
+
+// While now is the greenest time: until when, by the rule of "Greenest
+// now" (no interval of the next 24 hours has a higher share). Null when the
+// forecast does not tell.
+function greenestUntil(country) {
+  const now = new Date();
+  const items = country.forecast.filter((item) => item.end > now);
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
+    const horizon = item.start.getTime() + 24 * HOUR;
+    const ahead = items.filter((other) => other.start > item.start && other.start < horizon);
+    if (!ahead.length) return null;
+    if (item.share < Math.max(...ahead.map((other) => other.share))) return index === 0 ? null : item.start;
+  }
+  return null;
 }
 
 function dot(hass, signal) {
@@ -911,7 +928,14 @@ class EcsBestTimeCard extends EcsElement {
     }
     const nowLine = `<div class="foot">${esc(text(hass, "now"))} ${esc(formatShare(hass, country.share))} · ${esc(signalWord(hass, country, country.signal))}</div>`;
     if (country.greenestNow) {
-      const inner = `${head}<div class="big"><span class="time">${esc(text(hass, "now"))}</span><span class="pct">${esc(formatShare(hass, country.share))}</span></div><div class="meta"><span>${esc(nextLine(hass, country).text)}</span><span>${dot(hass, country.signal)}${esc(signalWord(hass, country, country.signal))}</span></div>`;
+      // Not "Greenest now" a third time: until when, or how long it stays green.
+      const until = greenestUntil(country);
+      const line = until
+        ? text(hass, "greenest_now_until", { time: formatEnd(hass, until) })
+        : country.greenNow
+          ? nextLine(hass, country).text
+          : "";
+      const inner = `${head}<div class="big"><span class="time">${esc(text(hass, "now"))}</span><span class="pct">${esc(formatShare(hass, country.share))}</span></div><div class="meta"><span>${esc(line)}</span><span>${dot(hass, country.signal)}${esc(signalWord(hass, country, country.signal))}</span></div>`;
       return this.card(country, "greenest_now", inner);
     }
     const best = country.best;

@@ -116,7 +116,8 @@
         "editor_show_strip": "Pokaż najbliższe 12 godzin jako pasek",
         "editor_hours": "Wyświetlane godziny",
         "editor_max_phases": "Wyświetlane wiersze",
-        "greenest_window": "Najbardziej zielone okno {duration}: {time}"
+        "greenest_window": "Najbardziej zielone okno {duration}: {time}",
+        "greenest_now_until": "Najbardziej zielono do {time}"
       }
     }
   },
