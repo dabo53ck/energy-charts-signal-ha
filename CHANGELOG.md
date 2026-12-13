@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.0-rc.4] - 2026-12-13
+
+### Fixed
+
+- On the *Best time* card, "Greenest until …" no longer runs into the signal
+  word in narrow cards.
+
 ## [v0.3.0-rc.3] - 2026-12-13
 
 ### Changed
