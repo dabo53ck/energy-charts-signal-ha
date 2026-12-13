@@ -117,7 +117,7 @@
         "editor_hours": "Horas mostradas",
         "editor_max_phases": "Filas mostradas",
         "greenest_window": "Ventana de {duration} más verde: {time}",
-        "greenest_now_until": "Lo más verde hasta {time}"
+        "until": "hasta {time}"
       }
     }
   },

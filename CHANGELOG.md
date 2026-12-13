@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- While now is the greenest time, the *Best time* card says only until when,
+  for example "until 22:30", so the time fits narrow cards too.
+
 ## [v0.3.0-rc.4] - 2026-12-13
 
 ### Fixed

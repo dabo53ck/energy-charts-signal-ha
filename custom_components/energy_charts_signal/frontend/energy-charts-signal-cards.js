@@ -27,7 +27,7 @@ const EN = {
   green_until_at_least: "Green until at least {time}",
   greenest_at: "Greenest {time}",
   greenest_now: "Greenest now",
-  greenest_now_until: "Greenest until {time}",
+  until: "until {time}",
   greenest_today: "Greenest time today",
   greenest_24h: "Greenest time next 24 h",
   greenest_until: "Greenest time until {time}",
@@ -930,10 +930,11 @@ class EcsBestTimeCard extends EcsElement {
     }
     const nowLine = `<div class="foot">${esc(text(hass, "now"))} ${esc(formatShare(hass, country.share))} · ${esc(signalWord(hass, country, country.signal))}</div>`;
     if (country.greenestNow) {
-      // Not "Greenest now" a third time: until when, or how long it stays green.
+      // Not "Greenest now" a third time: the title says it, this line only
+      // until when ("until 22:30"), short enough for narrow cards.
       const until = greenestUntil(country);
       const line = until
-        ? text(hass, "greenest_now_until", { time: formatEnd(hass, until) })
+        ? text(hass, "until", { time: formatEnd(hass, until) })
         : country.greenNow
           ? nextLine(hass, country).text
           : "";

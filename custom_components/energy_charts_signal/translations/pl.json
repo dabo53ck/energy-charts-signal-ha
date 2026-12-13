@@ -117,7 +117,7 @@
         "editor_hours": "Wyświetlane godziny",
         "editor_max_phases": "Wyświetlane wiersze",
         "greenest_window": "Najbardziej zielone okno {duration}: {time}",
-        "greenest_now_until": "Najbardziej zielono do {time}"
+        "until": "do {time}"
       }
     }
   },

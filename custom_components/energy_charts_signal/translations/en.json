@@ -117,7 +117,7 @@
         "editor_hours": "Hours shown",
         "editor_max_phases": "Rows shown",
         "greenest_window": "Greenest {duration} window: {time}",
-        "greenest_now_until": "Greenest until {time}"
+        "until": "until {time}"
       }
     }
   },

@@ -117,7 +117,7 @@
         "editor_hours": "Getoonde uren",
         "editor_max_phases": "Getoonde regels",
         "greenest_window": "Groenste venster van {duration}: {time}",
-        "greenest_now_until": "Groenst tot {time}"
+        "until": "tot {time}"
       }
     }
   },

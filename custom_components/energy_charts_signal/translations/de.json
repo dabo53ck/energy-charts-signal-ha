@@ -117,7 +117,7 @@
         "editor_hours": "Angezeigte Stunden",
         "editor_max_phases": "Angezeigte Zeilen",
         "greenest_window": "Grünstes {duration}-Fenster: {time}",
-        "greenest_now_until": "Am grünsten bis {time}"
+        "until": "bis {time}"
       }
     }
   },
