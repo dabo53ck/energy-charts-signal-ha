@@ -905,7 +905,9 @@ const BEST_CSS = `
   .big { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; color: var(--primary-text-color); white-space: nowrap; }
   .big .time { font-size: 30px; font-weight: 500; line-height: 1.1; }
   .big .pct { font-size: 22px; }
-  .meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--secondary-text-color); margin-top: 2px; }
+  .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--secondary-text-color); margin-top: 2px; }
+  .meta span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta span:last-child { flex: none; white-space: nowrap; }
   .foot { font-size: 12px; color: var(--secondary-text-color); border-top: 1px solid var(--divider-color); margin-top: auto; padding-top: 6px; }
 `;
 
