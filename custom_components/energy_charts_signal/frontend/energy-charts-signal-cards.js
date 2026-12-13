@@ -193,10 +193,14 @@ function formatWhen(hass, date) {
   return `${weekday} ${formatTime(hass, date)}`;
 }
 
+function uses24h(hass) {
+  return !/\d\s?[^\d\s:.]/.test(formatTime(hass, new Date(2020, 0, 1, 13, 0)));
+}
+
 // An end at midnight reads "24:00" of the day before, not "tomorrow 00:00".
 function formatEnd(hass, date) {
   const clock = wallClock(hass, date);
-  const uses24 = !/\d\s?[^\d\s:.]/.test(formatTime(hass, new Date(2020, 0, 1, 13, 0)));
+  const uses24 = uses24h(hass);
   if (clock.minutes !== 0 || !uses24) return formatWhen(hass, date);
   const before = new Date(date.getTime() - 60000);
   const offset = dayOffset(hass, before);
@@ -204,6 +208,19 @@ function formatEnd(hass, date) {
   if (offset === 1) return `${text(hass, "tomorrow").toLowerCase()} 24:00`;
   const weekday = new Intl.DateTimeFormat(language(hass), { weekday: "short", timeZone: timeZone(hass) }).format(before);
   return `${weekday} 24:00`;
+}
+
+// "09:45-16:45", "tomorrow 22:00-24:00", "22:00-tomorrow 02:00": the day
+// only once, and an end at midnight as 24:00 of the start's day.
+function formatRange(hass, start, end, from = formatWhen(hass, start)) {
+  if (!end) return from;
+  const day = dayOffset(hass, start);
+  const midnight = wallClock(hass, end).minutes === 0 && dayOffset(hass, new Date(end.getTime() - 60000)) === day;
+  let to;
+  if (midnight && uses24h(hass)) to = "24:00";
+  else if (dayOffset(hass, end) === day) to = formatTime(hass, end);
+  else to = formatEnd(hass, end);
+  return `${from}-${to}`;
 }
 
 function formatDuration(hass, ms) {
@@ -386,9 +403,8 @@ function nextLine(hass, country) {
     };
   }
   if (country.next) {
-    const end = country.next.end ? `-${formatTime(hass, country.next.end)}` : "";
     return {
-      text: text(hass, "next_green", { time: `${formatWhen(hass, country.next.start)}${end}` }),
+      text: text(hass, "next_green", { time: formatRange(hass, country.next.start, country.next.end) }),
       duration: country.next.end ? country.next.end - country.next.start : null,
     };
   }
@@ -536,10 +552,7 @@ function windowLine(hass, country) {
   if (!win) return "";
   const now = new Date();
   const from = win.start <= now ? text(hass, "now") : formatWhen(hass, win.start);
-  // The day only once: "tomorrow 15:00-17:00", as in the phase rows.
-  const sameDay = dayOffset(hass, win.start) === dayOffset(hass, win.end) && wallClock(hass, win.end).minutes !== 0;
-  const to = sameDay ? formatTime(hass, win.end) : formatEnd(hass, win.end);
-  const time = `${from}-${to} · ${formatShare(hass, win.share)}`;
+  const time = `${formatRange(hass, win.start, win.end, from)} · ${formatShare(hass, win.share)}`;
   const line = text(hass, "greenest_window", { duration: formatDuration(hass, win.end - win.start), time });
   return `<div class="win"><i style="background:${signalColor(hass, "green")}"></i>${esc(keepTogether(line))}</div>`;
 }
@@ -959,7 +972,7 @@ class EcsBarsCard extends EcsElement {
 }
 
 const PHASES_CSS = `
-  .list { border-top: 1px solid var(--divider-color); margin-top: 8px; padding-top: 6px; display: grid; grid-template-columns: 6px auto minmax(0, 1fr) auto auto; gap: 12px 10px; align-items: center; font-size: 13px; color: var(--primary-text-color); }
+  .list { border-top: 1px solid var(--divider-color); margin-top: 8px; padding-top: 6px; display: grid; grid-template-columns: 6px minmax(0, max-content) minmax(max-content, 1fr) max-content auto; gap: 12px 10px; align-items: center; font-size: 13px; color: var(--primary-text-color); }
   .list.narrow { grid-template-columns: 6px minmax(0, 1fr) auto; font-size: 12px; }
   .ph { display: contents; }
   .ph i { width: 6px; height: 20px; border-radius: 3px; display: block; }
@@ -1017,7 +1030,10 @@ class EcsPhasesCard extends EcsElement {
       const tag = best ? `<span class="tag">${esc(tagText)}</span>` : "<span></span>";
       return `<div class="ph"><i style="background:${signalColor(hass, phase.signal)}"></i><span>${esc(from)} - ${esc(to)}</span><span>${word}</span><span class="range">${esc(range)}</span>${tag}</div>`;
     });
-    const foot = country.forecastEnd
+    // The last row already shows where the forecast ends when it reaches it.
+    const shown = phases.slice(0, Math.max(1, Number(this._config.max_phases) || 4));
+    const reachesEnd = shown.length && country.forecastEnd && +shown.at(-1).end >= +country.forecastEnd;
+    const foot = country.forecastEnd && !reachesEnd
       ? `<div class="foot">${esc(text(hass, "forecast_until", { time: formatEnd(hass, country.forecastEnd) }))}</div>`
       : "";
     return this.card(country, "share", `${head}<div class="list${narrow ? " narrow" : ""}">${rows.join("")}</div>${windowLine(hass, country)}${foot}`);
@@ -1043,9 +1059,8 @@ function facts(hass, country) {
   if (country.greenNow && country.greenUntil) {
     first = cell(text(hass, "next_green_phase"), text(hass, "green_until", { time: formatEnd(hass, country.greenUntil) }));
   } else if (country.next) {
-    const end = country.next.end ? `-${formatTime(hass, country.next.end)}` : "";
     const note = country.next.end ? formatDuration(hass, country.next.end - country.next.start) : "";
-    first = cell(text(hass, "next_green_phase"), `${formatWhen(hass, country.next.start)}${end}`, note);
+    first = cell(text(hass, "next_green_phase"), formatRange(hass, country.next.start, country.next.end), note);
   } else {
     first = cell(text(hass, "next_green_phase"), text(hass, "no_green_phase"));
   }
