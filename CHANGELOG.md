@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.0-rc.1] - 2026-12-13
+
+### Added
+
+- **Greenest window.** For appliances that run for hours, the sensor
+  *Greenest window* shows the start of the stretch with the highest average
+  share, and *In greenest window* is on while it runs. Set the length under
+  **Configure** (default 2 hours). The action *Find greenest window* accepts
+  any length from 15 minutes to 24 hours, plus a start and an end limit. The
+  *Share bars* and *Today and tomorrow* cards show the window as a band, and
+  the *Phase list* names it (#26).
+
 ## [v0.2.0] - 2026-12-12
 
 ### Added
