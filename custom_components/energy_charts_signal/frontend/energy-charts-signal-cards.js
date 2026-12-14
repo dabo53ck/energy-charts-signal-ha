@@ -698,7 +698,8 @@ const BASE_CSS = `
   .muted, .sub { color: var(--secondary-text-color); }
   .sub { font-size: 12px; }
   svg text { font-family: inherit; font-size: 11px; fill: var(--secondary-text-color); }
-  svg text.mark { font-size: 12px; font-weight: 500; fill: var(--primary-text-color); }
+  /* Outlined in the card colour, so the price line never runs through it. */
+  svg text.mark { font-size: 12px; font-weight: 500; fill: var(--primary-text-color); paint-order: stroke; stroke: var(--ha-card-background, var(--card-background-color, #fff)); stroke-width: 3px; stroke-linejoin: round; }
   /* The outline in the card colour keeps the scale readable on the coloured areas. */
   svg text.halo { paint-order: stroke; stroke: var(--ha-card-background, var(--card-background-color, #fff)); stroke-width: 3px; stroke-linejoin: round; }
   .chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 12px; font-size: 13px; color: var(--primary-text-color); white-space: nowrap; }

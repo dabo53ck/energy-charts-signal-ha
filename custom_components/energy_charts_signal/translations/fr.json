@@ -30,12 +30,12 @@
         "title": "Options",
         "data": {
           "postal_code": "Code postal (facultatif)",
-          "window_duration": "Durée de la fenêtre la plus verte",
+          "window_duration": "Durée de fonctionnement pour la fenêtre la plus verte",
           "price_zone": "Prix day-ahead (zone de dépôt des offres)"
         },
         "data_description": {
           "postal_code": "Energy-Charts ne l'utilise pas encore. Laissez le champ vide pour le supprimer.",
-          "window_duration": "Durée de fonctionnement de votre appareil, en quarts d'heure entiers de 15 minutes à 12 heures. Les capteurs de la fenêtre la plus verte cherchent la période de cette durée avec la part la plus élevée.",
+          "window_duration": "Pour un appareil qui fonctionne pendant une durée fixe, par exemple un lave-vaisselle pendant 2 heures. L'intégration cherche dans les prochaines 24 heures la période de cette durée avec la part renouvelable moyenne la plus élevée. Le capteur « Fenêtre la plus verte » indique quand elle commence, et « Dans la fenêtre la plus verte » est activé tant qu'elle dure, par exemple pour démarrer l'appareil avec une automatisation. Quarts d'heure entiers de 15 minutes à 12 heures.",
           "price_zone": "Désactivé par défaut. Ajoute le prix spot day-ahead de la zone et les moments les moins chers. C'est le prix de gros, sans taxes, frais de réseau ni marge du fournisseur, et la licence des prix dépend de la zone."
         }
       }

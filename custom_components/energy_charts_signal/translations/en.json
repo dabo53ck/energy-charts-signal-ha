@@ -30,12 +30,12 @@
         "title": "Options",
         "data": {
           "postal_code": "Postal code (optional)",
-          "window_duration": "Length of the greenest window",
+          "window_duration": "Run time for the greenest window",
           "price_zone": "Day-ahead price (bidding zone)"
         },
         "data_description": {
           "postal_code": "Energy-Charts does not use it yet. Leave empty to remove it.",
-          "window_duration": "How long your appliance runs, in whole quarter hours from 15 minutes to 12 hours. The Greenest window sensors look for the stretch of this length with the highest share.",
+          "window_duration": "For an appliance that runs for a fixed time, such as a dishwasher for 2 hours. The integration looks for the stretch of this length in the next 24 hours with the highest average renewable share. The sensor Greenest window shows when it starts, and In greenest window is on while it runs, for example to start the appliance with an automation. Whole quarter hours from 15 minutes to 12 hours.",
           "price_zone": "Off by default. Adds the day-ahead spot price of the bidding zone and the cheapest times. It is the wholesale price without taxes, grid fees or supplier margins, and the licence of the prices depends on the zone."
         }
       }

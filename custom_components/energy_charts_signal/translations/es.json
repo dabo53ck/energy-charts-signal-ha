@@ -30,12 +30,12 @@
         "title": "Opciones",
         "data": {
           "postal_code": "Código postal (opcional)",
-          "window_duration": "Duración de la ventana más verde",
+          "window_duration": "Duración para la ventana más verde",
           "price_zone": "Precio del mercado diario (zona de oferta)"
         },
         "data_description": {
           "postal_code": "Energy-Charts todavía no lo utiliza. Déjalo vacío para eliminarlo.",
-          "window_duration": "Cuánto tiempo funciona tu aparato, en cuartos de hora enteros de 15 minutos a 12 horas. Los sensores de la ventana más verde buscan el tramo de esta duración con la cuota más alta.",
+          "window_duration": "Para un aparato que funciona un tiempo fijo, por ejemplo un lavavajillas durante 2 horas. La integración busca en las próximas 24 horas el tramo de esta duración con la cuota renovable media más alta. El sensor «Ventana más verde» indica cuándo empieza, y «En la ventana más verde» está activo mientras dura, por ejemplo para arrancar el aparato con una automatización. Cuartos de hora enteros de 15 minutos a 12 horas.",
           "price_zone": "Desactivado por defecto. Añade el precio spot del mercado diario de la zona y los momentos más baratos. Es el precio mayorista, sin impuestos, peajes de red ni margen del comercializador, y la licencia de los precios depende de la zona."
         }
       }

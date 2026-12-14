@@ -30,12 +30,12 @@
         "title": "Optionen",
         "data": {
           "postal_code": "Postleitzahl (optional)",
-          "window_duration": "Länge des grünsten Zeitfensters",
+          "window_duration": "Laufzeit für das grünste Zeitfenster",
           "price_zone": "Börsenpreis (Gebotszone)"
         },
         "data_description": {
           "postal_code": "Energy-Charts wertet sie noch nicht aus. Leer lassen, um sie zu entfernen.",
-          "window_duration": "Wie lange dein Gerät läuft, in ganzen Viertelstunden von 15 Minuten bis 12 Stunden. Die Sensoren zum grünsten Zeitfenster suchen den Abschnitt dieser Länge mit dem höchsten Anteil.",
+          "window_duration": "Für ein Gerät mit fester Laufzeit, zum Beispiel eine Spülmaschine mit 2 Stunden. Die Integration sucht in den nächsten 24 Stunden den Zeitraum dieser Länge mit dem höchsten durchschnittlichen Ökostromanteil. Der Sensor „Grünstes Zeitfenster“ zeigt, wann er beginnt, und „Im grünsten Zeitfenster“ ist an, solange er läuft, etwa um das Gerät per Automation zu starten. Ganze Viertelstunden von 15 Minuten bis 12 Stunden.",
           "price_zone": "Standardmäßig aus. Ergänzt den Day-Ahead-Börsenpreis der Gebotszone und die günstigsten Zeiten. Es ist der Großhandelspreis ohne Steuern, Netzentgelte und Aufschläge des Anbieters, und die Lizenz der Preise hängt von der Zone ab."
         }
       }

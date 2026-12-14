@@ -30,12 +30,12 @@
         "title": "Opcje",
         "data": {
           "postal_code": "Kod pocztowy (opcjonalnie)",
-          "window_duration": "Długość najbardziej zielonego okna",
+          "window_duration": "Czas pracy dla najbardziej zielonego okna",
           "price_zone": "Cena dnia następnego (obszar ofertowy)"
         },
         "data_description": {
           "postal_code": "Energy-Charts jeszcze go nie używa. Pozostaw puste, aby go usunąć.",
-          "window_duration": "Jak długo pracuje urządzenie, w pełnych kwadransach od 15 minut do 12 godzin. Czujniki najbardziej zielonego okna szukają odcinka tej długości z najwyższym udziałem.",
+          "window_duration": "Dla urządzenia o stałym czasie pracy, na przykład zmywarki pracującej 2 godziny. Integracja szuka w ciągu najbliższych 24 godzin odcinka tej długości z najwyższym średnim udziałem OZE. Czujnik „Najbardziej zielone okno” pokazuje, kiedy się zaczyna, a „W najbardziej zielonym oknie” jest włączony, dopóki trwa, na przykład aby uruchomić urządzenie automatyzacją. Pełne kwadranse od 15 minut do 12 godzin.",
           "price_zone": "Domyślnie wyłączone. Dodaje cenę spot rynku dnia następnego dla obszaru i najtańsze pory. To cena hurtowa bez podatków, opłat sieciowych i marży sprzedawcy, a licencja cen zależy od obszaru."
         }
       }

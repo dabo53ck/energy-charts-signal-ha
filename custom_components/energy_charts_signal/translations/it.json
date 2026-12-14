@@ -30,12 +30,12 @@
         "title": "Opzioni",
         "data": {
           "postal_code": "Codice postale (facoltativo)",
-          "window_duration": "Durata della finestra più verde",
+          "window_duration": "Durata di funzionamento per la finestra più verde",
           "price_zone": "Prezzo del giorno prima (zona di offerta)"
         },
         "data_description": {
           "postal_code": "Energy-Charts non lo utilizza ancora. Lascia vuoto per rimuoverlo.",
-          "window_duration": "Quanto dura il funzionamento del tuo apparecchio, in quarti d'ora interi da 15 minuti a 12 ore. I sensori della finestra più verde cercano il tratto di questa durata con la quota più alta.",
+          "window_duration": "Per un apparecchio che funziona per un tempo fisso, ad esempio una lavastoviglie per 2 ore. L'integrazione cerca nelle prossime 24 ore il tratto di questa durata con la quota rinnovabile media più alta. Il sensore «Finestra più verde» indica quando inizia, e «Nella finestra più verde» è attivo finché dura, ad esempio per avviare l'apparecchio con un'automazione. Quarti d'ora interi da 15 minuti a 12 ore.",
           "price_zone": "Disattivato per impostazione predefinita. Aggiunge il prezzo spot del giorno prima della zona e i momenti più economici. È il prezzo all'ingrosso, senza tasse, oneri di rete o margine del fornitore, e la licenza dei prezzi dipende dalla zona."
         }
       }

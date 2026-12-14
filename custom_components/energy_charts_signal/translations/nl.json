@@ -30,12 +30,12 @@
         "title": "Opties",
         "data": {
           "postal_code": "Postcode (optioneel)",
-          "window_duration": "Lengte van het groenste tijdvenster",
+          "window_duration": "Looptijd voor het groenste tijdvenster",
           "price_zone": "Day-aheadprijs (biedzone)"
         },
         "data_description": {
           "postal_code": "Energy-Charts gebruikt de postcode nog niet. Laat het veld leeg om de postcode te verwijderen.",
-          "window_duration": "Hoe lang je apparaat draait, in hele kwartieren van 15 minuten tot 12 uur. De sensoren voor het groenste tijdvenster zoeken de periode van deze lengte met het hoogste aandeel.",
+          "window_duration": "Voor een apparaat met een vaste looptijd, bijvoorbeeld een vaatwasser van 2 uur. De integratie zoekt in de komende 24 uur de periode van deze lengte met het hoogste gemiddelde aandeel hernieuwbaar. De sensor ‘Groenste tijdvenster’ toont wanneer die begint, en ‘In groenste tijdvenster’ staat aan zolang die loopt, bijvoorbeeld om het apparaat met een automatisering te starten. Hele kwartieren van 15 minuten tot 12 uur.",
           "price_zone": "Standaard uit. Voegt de day-ahead-spotprijs van de biedzone en de goedkoopste momenten toe. Het is de groothandelsprijs zonder belastingen, netkosten of marge van de leverancier, en de licentie van de prijzen hangt af van de zone."
         }
       }
