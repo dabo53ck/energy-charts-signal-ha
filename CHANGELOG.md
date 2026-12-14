@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.0-rc.4] - 2026-12-14
+
+### Changed
+
+- Cards keep the size their content needs: *Signal tile* and *Best time* at
+  least 6 columns, *Share bars* 4 rows, *Phase list* 3 rows, *Today and
+  tomorrow* the full width and 7 rows, *Source mix* 6 rows. A card set
+  smaller on a dashboard grows to that size. In narrow cards, the *Phase
+  list* shows only as many phases as fit and leaves out "Forecast until".
+
+### Fixed
+
+- In narrow cards the price no longer pushes other text out. The *Signal
+  tile* shows the price only when it is wide enough, the *Best time* card,
+  the *Day-ahead price* card and the lines below the charts get shorter
+  text, and the labels in the charts stay inside the card.
+- In *Today and tomorrow*, values such as "78 %" no longer break across two
+  lines.
+
 ## [v0.3.0-rc.3] - 2026-12-14
 
 ### Changed
