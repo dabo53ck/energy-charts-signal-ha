@@ -1,6 +1,6 @@
 """Client for the Energy-Charts API of Fraunhofer ISE.
 
-Kept free of Home Assistant imports. Two endpoints are used, both without
+Kept free of Home Assistant imports. Three endpoints are used, all without
 a token:
 
 * ``GET https://api.energy-charts.info/v2/signal?country=<cc>`` returns the
@@ -10,6 +10,11 @@ a token:
 * ``GET https://api.energy-charts.info/ren_share_forecast?country=<cc>``
   (version 1) returns the solar and wind parts of that share. Its version 2
   answered HTTP 500 for months (checked 2026-11-29 to 2026-12-03).
+* ``GET https://api.energy-charts.info/v2/price?bzn=<zone>&start=<day>&end=<day>``
+  returns the day-ahead prices of a bidding zone, only when the price is
+  turned on in the options. Documented as EUR/MWh, but the Ukrainian zones
+  answer in UAH/MWh, so the currency is read from ``unit``. The licence
+  differs by zone and is passed on.
 
 Rate limits apply per client IP and endpoint and also depend on the
 server load; an exceeded limit is answered with HTTP 429 and
@@ -23,6 +28,8 @@ from __future__ import annotations
 
 import itertools
 import logging
+import math
+import re
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -36,7 +43,9 @@ _LOGGER = logging.getLogger(__name__)
 BASE_URL = "https://api.energy-charts.info"
 SIGNAL_URL = f"{BASE_URL}/v2/signal"
 SOURCES_URL = f"{BASE_URL}/ren_share_forecast"
+PRICE_URL = f"{BASE_URL}/v2/price"
 DEFAULT_TIMEOUT = 20
+MAX_RETRY_AFTER = 3600.0
 # Used when an answer does not say how long an interval is.
 DEFAULT_INTERVAL = timedelta(minutes=15)
 
@@ -118,6 +127,32 @@ class SourceForecast:
 
     intervals: tuple[SourceInterval, ...]
     substitute: bool
+    deprecated: bool
+
+
+# "EUR / MWh"; other units than MWh have not been seen.
+_PRICE_UNIT = re.compile(r"\s*([A-Z]{3})\s*/\s*MWh\s*")
+
+
+@dataclass(frozen=True, slots=True)
+class PriceInterval:
+    """Day-ahead spot market price of one interval, per MWh."""
+
+    start: datetime
+    end: datetime
+    price: float
+
+
+@dataclass(frozen=True, slots=True)
+class PriceForecast:
+    """The answer of the price endpoint for one bidding zone."""
+
+    intervals: tuple[PriceInterval, ...]
+    # ISO 4217 code: EUR for almost all zones, UAH for the Ukrainian ones.
+    currency: str
+    # The licence differs by zone: CC BY 4.0 for some, private use only for
+    # others. Shown as an attribute so users see which applies.
+    license: str | None
     deprecated: bool
 
 
@@ -251,15 +286,68 @@ def parse_sources(data: Any) -> SourceForecast:
     )
 
 
+def parse_price(data: Any) -> PriceForecast:
+    """Turn the JSON answer of ``/v2/price`` into a PriceForecast.
+
+    Points without a price or with an unreadable time are skipped. Raises
+    ``EcsResponseError`` for an unexpected shape or unit.
+    """
+    if not isinstance(data, Mapping):
+        raise EcsResponseError("Answer is not an object")
+    points = data.get("data")
+    if not isinstance(points, list):
+        raise EcsResponseError("Answer has no data list")
+    unit = data.get("unit")
+    if unit is None:
+        # The documented unit, for answers that do not name one.
+        currency = "EUR"
+    else:
+        match = _PRICE_UNIT.fullmatch(unit) if isinstance(unit, str) else None
+        if match is None:
+            raise EcsResponseError(f"Unexpected price unit {unit!r}")
+        currency = match.group(1)
+    minutes = data.get("interval_minutes")
+    length = (
+        timedelta(minutes=minutes)
+        if isinstance(minutes, int) and not isinstance(minutes, bool) and minutes > 0
+        else DEFAULT_INTERVAL
+    )
+    intervals: list[PriceInterval] = []
+    for point in points:
+        if not isinstance(point, Mapping):
+            continue
+        start = _timestamp(point.get("timestamp"))
+        values = point.get("values")
+        if start is None or not isinstance(values, Mapping):
+            continue
+        price = _number(values.get("day_ahead_price"))
+        if price is None:
+            continue
+        start = start.astimezone(UTC)
+        intervals.append(PriceInterval(start=start, end=start + length, price=price))
+    license_text = data.get("license")
+    return PriceForecast(
+        intervals=tuple(sorted(intervals, key=lambda item: item.start)),
+        currency=currency,
+        license=license_text if isinstance(license_text, str) else None,
+        deprecated=_flag(data.get("deprecated")),
+    )
+
+
 def _retry_after(value: str | None) -> float | None:
-    """Seconds from a ``Retry-After`` header; HTTP dates are not used."""
+    """Seconds from a ``Retry-After`` header; HTTP dates are not used.
+
+    Capped at an hour: a broken header must not stop updates for days.
+    """
     if value is None:
         return None
     try:
         seconds = float(value)
     except ValueError:
         return None
-    return seconds if seconds >= 0 else None
+    if not math.isfinite(seconds) or seconds < 0:
+        return None
+    return min(seconds, MAX_RETRY_AFTER)
 
 
 class EcsClient:
@@ -288,6 +376,17 @@ class EcsClient:
         """Fetch the solar and wind shares of ``country``."""
         return parse_sources(await self._get(SOURCES_URL, {"country": country}))
 
+    async def get_price(self, zone: str, first: str, last: str) -> PriceForecast:
+        """Fetch the day-ahead prices of bidding ``zone``.
+
+        ``first`` and ``last`` are days (``2026-12-03``) in the zone's time
+        zone; without ``last`` the API answers only one day, so the next
+        day's prices, published around midday, would be missing.
+        """
+        return parse_price(
+            await self._get(PRICE_URL, {"bzn": zone, "start": first, "end": last})
+        )
+
     async def _get(self, url: str, params: dict[str, str]) -> Any:
         # Error texts and the log name the bare URL: the parameters hold the
         # postal code.
@@ -298,7 +397,7 @@ class EcsClient:
             ) as response:
                 _LOGGER.debug(
                     "%s: GET %s answered HTTP %s in %.2f s (postal code sent: %s)",
-                    params["country"],
+                    params.get("country") or params.get("bzn"),
                     url,
                     response.status,
                     time.monotonic() - started,

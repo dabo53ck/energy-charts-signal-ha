@@ -30,11 +30,13 @@
         "title": "Opciones",
         "data": {
           "postal_code": "Código postal (opcional)",
-          "window_duration": "Duración de la ventana más verde"
+          "window_duration": "Duración de la ventana más verde",
+          "price_zone": "Precio del mercado diario (zona de oferta)"
         },
         "data_description": {
           "postal_code": "Energy-Charts todavía no lo utiliza. Déjalo vacío para eliminarlo.",
-          "window_duration": "Cuánto tiempo funciona tu aparato, en cuartos de hora enteros de 15 minutos a 12 horas. Los sensores de la ventana más verde buscan el tramo de esta duración con la cuota más alta."
+          "window_duration": "Cuánto tiempo funciona tu aparato, en cuartos de hora enteros de 15 minutos a 12 horas. Los sensores de la ventana más verde buscan el tramo de esta duración con la cuota más alta.",
+          "price_zone": "Desactivado por defecto. Añade el precio spot del mercado diario de la zona y los momentos más baratos. Es el precio mayorista, sin impuestos, peajes de red ni margen del comercializador, y la licencia de los precios depende de la zona."
         }
       }
     },
@@ -117,7 +119,17 @@
         "editor_hours": "Horas mostradas",
         "editor_max_phases": "Filas mostradas",
         "greenest_window": "Ventana de {duration} más verde: {time}",
-        "until": "hasta {time}"
+        "until": "hasta {time}",
+        "editor_show_price": "Mostrar el precio del mercado diario",
+        "price": "Precio",
+        "cheapest_at": "Lo más barato {time}",
+        "cheapest_24h": "Momento más barato próximas 24 h",
+        "no_price": "Activa el precio del mercado diario en Configurar de la entrada."
+      }
+    },
+    "price_zone": {
+      "options": {
+        "off": "Desactivado"
       }
     }
   },
@@ -298,6 +310,54 @@
             "name": "Duración (minutos)"
           }
         }
+      },
+      "price": {
+        "name": "Precio del mercado diario",
+        "state_attributes": {
+          "forecast": {
+            "name": "Previsión"
+          },
+          "zone": {
+            "name": "Zona de oferta"
+          },
+          "license": {
+            "name": "Licencia"
+          }
+        }
+      },
+      "cheapest_today": {
+        "name": "Momento más barato hoy",
+        "state_attributes": {
+          "price": {
+            "name": "Precio"
+          },
+          "end": {
+            "name": "Fin"
+          },
+          "window_end": {
+            "name": "Fin de la ventana"
+          },
+          "window_complete": {
+            "name": "Ventana completa"
+          }
+        }
+      },
+      "cheapest_24h": {
+        "name": "Momento más barato próximas 24 h",
+        "state_attributes": {
+          "price": {
+            "name": "Precio"
+          },
+          "end": {
+            "name": "Fin"
+          },
+          "window_end": {
+            "name": "Fin de la ventana"
+          },
+          "window_complete": {
+            "name": "Ventana completa"
+          }
+        }
       }
     }
   },
@@ -309,6 +369,10 @@
     "sources_deprecated": {
       "title": "Energy-Charts va a retirar el punto de acceso solar y eólico",
       "description": "La API de Energy-Charts marca como obsoleto el punto de acceso de las cuotas solar y eólica. Seguirá funcionando al menos seis meses. Estate atento a una actualización de la integración."
+    },
+    "price_deprecated": {
+      "title": "Energy-Charts cerrará el endpoint de precios",
+      "description": "La API de Energy-Charts marca el endpoint de los precios del mercado diario como obsoleto. Seguirá funcionando al menos seis meses. Está atento a una actualización de la integración."
     }
   },
   "exceptions": {

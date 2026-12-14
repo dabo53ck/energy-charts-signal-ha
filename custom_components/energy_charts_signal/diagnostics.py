@@ -50,6 +50,14 @@ async def async_get_config_entry_diagnostics(
                 "signal": current.signal,
             },
         },
+        "prices": {
+            "zone": coordinator.price_zone,
+            "intervals": len(data.prices),
+            "currency": data.price_currency,
+            "last_fetch_failed": data.prices_failed,
+            "end": None if data.prices_end is None else data.prices_end.isoformat(),
+            "license": data.price_license,
+        },
         "sources": {
             "intervals": len(data.sources),
             "last_fetch_failed": data.sources_failed,

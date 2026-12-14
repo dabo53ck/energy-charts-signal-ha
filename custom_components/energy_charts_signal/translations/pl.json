@@ -30,11 +30,13 @@
         "title": "Opcje",
         "data": {
           "postal_code": "Kod pocztowy (opcjonalnie)",
-          "window_duration": "Długość najbardziej zielonego okna"
+          "window_duration": "Długość najbardziej zielonego okna",
+          "price_zone": "Cena dnia następnego (obszar ofertowy)"
         },
         "data_description": {
           "postal_code": "Energy-Charts jeszcze go nie używa. Pozostaw puste, aby go usunąć.",
-          "window_duration": "Jak długo pracuje urządzenie, w pełnych kwadransach od 15 minut do 12 godzin. Czujniki najbardziej zielonego okna szukają odcinka tej długości z najwyższym udziałem."
+          "window_duration": "Jak długo pracuje urządzenie, w pełnych kwadransach od 15 minut do 12 godzin. Czujniki najbardziej zielonego okna szukają odcinka tej długości z najwyższym udziałem.",
+          "price_zone": "Domyślnie wyłączone. Dodaje cenę spot rynku dnia następnego dla obszaru i najtańsze pory. To cena hurtowa bez podatków, opłat sieciowych i marży sprzedawcy, a licencja cen zależy od obszaru."
         }
       }
     },
@@ -117,7 +119,17 @@
         "editor_hours": "Wyświetlane godziny",
         "editor_max_phases": "Wyświetlane wiersze",
         "greenest_window": "Najbardziej zielone okno {duration}: {time}",
-        "until": "do {time}"
+        "until": "do {time}",
+        "editor_show_price": "Pokaż cenę dnia następnego",
+        "price": "Cena",
+        "cheapest_at": "Najtaniej {time}",
+        "cheapest_24h": "Najtańsza pora w ciągu 24 h",
+        "no_price": "Włącz cenę dnia następnego w opcji Konfiguruj wpisu."
+      }
+    },
+    "price_zone": {
+      "options": {
+        "off": "Wyłączone"
       }
     }
   },
@@ -298,6 +310,54 @@
             "name": "Długość (minuty)"
           }
         }
+      },
+      "price": {
+        "name": "Cena dnia następnego",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognoza"
+          },
+          "zone": {
+            "name": "Obszar ofertowy"
+          },
+          "license": {
+            "name": "Licencja"
+          }
+        }
+      },
+      "cheapest_today": {
+        "name": "Najtańsza pora dzisiaj",
+        "state_attributes": {
+          "price": {
+            "name": "Cena"
+          },
+          "end": {
+            "name": "Koniec"
+          },
+          "window_end": {
+            "name": "Koniec okna"
+          },
+          "window_complete": {
+            "name": "Okno kompletne"
+          }
+        }
+      },
+      "cheapest_24h": {
+        "name": "Najtańsza pora w ciągu 24 h",
+        "state_attributes": {
+          "price": {
+            "name": "Cena"
+          },
+          "end": {
+            "name": "Koniec"
+          },
+          "window_end": {
+            "name": "Koniec okna"
+          },
+          "window_complete": {
+            "name": "Okno kompletne"
+          }
+        }
       }
     }
   },
@@ -309,6 +369,10 @@
     "sources_deprecated": {
       "title": "Energy-Charts wyłączy punkt końcowy energii słonecznej i wiatrowej",
       "description": "API Energy-Charts oznacza punkt końcowy udziałów energii słonecznej i wiatrowej jako przestarzały. Będzie działać jeszcze co najmniej sześć miesięcy. Wypatruj aktualizacji integracji."
+    },
+    "price_deprecated": {
+      "title": "Energy-Charts wyłączy endpoint cen",
+      "description": "API Energy-Charts oznacza endpoint cen dnia następnego jako przestarzały. Będzie działać jeszcze co najmniej sześć miesięcy. Zwróć uwagę na aktualizację integracji."
     }
   },
   "exceptions": {

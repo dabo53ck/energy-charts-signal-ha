@@ -30,11 +30,13 @@
         "title": "Opties",
         "data": {
           "postal_code": "Postcode (optioneel)",
-          "window_duration": "Lengte van het groenste tijdvenster"
+          "window_duration": "Lengte van het groenste tijdvenster",
+          "price_zone": "Day-aheadprijs (biedzone)"
         },
         "data_description": {
           "postal_code": "Energy-Charts gebruikt de postcode nog niet. Laat het veld leeg om de postcode te verwijderen.",
-          "window_duration": "Hoe lang je apparaat draait, in hele kwartieren van 15 minuten tot 12 uur. De sensoren voor het groenste tijdvenster zoeken de periode van deze lengte met het hoogste aandeel."
+          "window_duration": "Hoe lang je apparaat draait, in hele kwartieren van 15 minuten tot 12 uur. De sensoren voor het groenste tijdvenster zoeken de periode van deze lengte met het hoogste aandeel.",
+          "price_zone": "Standaard uit. Voegt de day-ahead-spotprijs van de biedzone en de goedkoopste momenten toe. Het is de groothandelsprijs zonder belastingen, netkosten of marge van de leverancier, en de licentie van de prijzen hangt af van de zone."
         }
       }
     },
@@ -117,7 +119,17 @@
         "editor_hours": "Getoonde uren",
         "editor_max_phases": "Getoonde regels",
         "greenest_window": "Groenste venster van {duration}: {time}",
-        "until": "tot {time}"
+        "until": "tot {time}",
+        "editor_show_price": "Day-aheadprijs tonen",
+        "price": "Prijs",
+        "cheapest_at": "Goedkoopst {time}",
+        "cheapest_24h": "Goedkoopste moment komende 24 uur",
+        "no_price": "Zet de day-aheadprijs aan via Configureren bij de vermelding."
+      }
+    },
+    "price_zone": {
+      "options": {
+        "off": "Uit"
       }
     }
   },
@@ -298,6 +310,54 @@
             "name": "Lengte (minuten)"
           }
         }
+      },
+      "price": {
+        "name": "Day-aheadprijs",
+        "state_attributes": {
+          "forecast": {
+            "name": "Voorspelling"
+          },
+          "zone": {
+            "name": "Biedzone"
+          },
+          "license": {
+            "name": "Licentie"
+          }
+        }
+      },
+      "cheapest_today": {
+        "name": "Goedkoopste moment vandaag",
+        "state_attributes": {
+          "price": {
+            "name": "Prijs"
+          },
+          "end": {
+            "name": "Einde"
+          },
+          "window_end": {
+            "name": "Einde venster"
+          },
+          "window_complete": {
+            "name": "Venster volledig"
+          }
+        }
+      },
+      "cheapest_24h": {
+        "name": "Goedkoopste moment komende 24 uur",
+        "state_attributes": {
+          "price": {
+            "name": "Prijs"
+          },
+          "end": {
+            "name": "Einde"
+          },
+          "window_end": {
+            "name": "Einde venster"
+          },
+          "window_complete": {
+            "name": "Venster volledig"
+          }
+        }
       }
     }
   },
@@ -309,6 +369,10 @@
     "sources_deprecated": {
       "title": "Energy-Charts stopt met het eindpunt voor zon en wind",
       "description": "De API van Energy-Charts markeert het eindpunt voor de aandelen zon en wind als verouderd. Het blijft nog minstens zes maanden werken. Let op een update van de integratie."
+    },
+    "price_deprecated": {
+      "title": "Energy-Charts schakelt het prijs-endpoint uit",
+      "description": "De Energy-Charts-API markeert het endpoint voor de day-aheadprijzen als verouderd. Het werkt nog minstens zes maanden. Let op een update van de integratie."
     }
   },
   "exceptions": {

@@ -62,6 +62,15 @@
       },
       "greenest_window": {
         "default": "mdi:clock-time-four-outline"
+      },
+      "price": {
+        "default": "mdi:cash"
+      },
+      "cheapest_today": {
+        "default": "mdi:cash-clock"
+      },
+      "cheapest_24h": {
+        "default": "mdi:cash-clock"
       }
     }
   },

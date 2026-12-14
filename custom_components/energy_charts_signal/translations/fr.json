@@ -30,11 +30,13 @@
         "title": "Options",
         "data": {
           "postal_code": "Code postal (facultatif)",
-          "window_duration": "Durée de la fenêtre la plus verte"
+          "window_duration": "Durée de la fenêtre la plus verte",
+          "price_zone": "Prix day-ahead (zone de dépôt des offres)"
         },
         "data_description": {
           "postal_code": "Energy-Charts ne l'utilise pas encore. Laissez le champ vide pour le supprimer.",
-          "window_duration": "Durée de fonctionnement de votre appareil, en quarts d'heure entiers de 15 minutes à 12 heures. Les capteurs de la fenêtre la plus verte cherchent la période de cette durée avec la part la plus élevée."
+          "window_duration": "Durée de fonctionnement de votre appareil, en quarts d'heure entiers de 15 minutes à 12 heures. Les capteurs de la fenêtre la plus verte cherchent la période de cette durée avec la part la plus élevée.",
+          "price_zone": "Désactivé par défaut. Ajoute le prix spot day-ahead de la zone et les moments les moins chers. C'est le prix de gros, sans taxes, frais de réseau ni marge du fournisseur, et la licence des prix dépend de la zone."
         }
       }
     },
@@ -117,7 +119,17 @@
         "editor_hours": "Heures affichées",
         "editor_max_phases": "Lignes affichées",
         "greenest_window": "Fenêtre de {duration} la plus verte : {time}",
-        "until": "jusqu'à {time}"
+        "until": "jusqu'à {time}",
+        "editor_show_price": "Afficher le prix day-ahead",
+        "price": "Prix",
+        "cheapest_at": "Le moins cher {time}",
+        "cheapest_24h": "Moment le moins cher des prochaines 24 h",
+        "no_price": "Activez le prix day-ahead sous Configurer sur l'entrée."
+      }
+    },
+    "price_zone": {
+      "options": {
+        "off": "Désactivé"
       }
     }
   },
@@ -298,6 +310,54 @@
             "name": "Durée (minutes)"
           }
         }
+      },
+      "price": {
+        "name": "Prix day-ahead",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prévision"
+          },
+          "zone": {
+            "name": "Zone de dépôt des offres"
+          },
+          "license": {
+            "name": "Licence"
+          }
+        }
+      },
+      "cheapest_today": {
+        "name": "Moment le moins cher aujourd'hui",
+        "state_attributes": {
+          "price": {
+            "name": "Prix"
+          },
+          "end": {
+            "name": "Fin"
+          },
+          "window_end": {
+            "name": "Fin de la fenêtre"
+          },
+          "window_complete": {
+            "name": "Fenêtre complète"
+          }
+        }
+      },
+      "cheapest_24h": {
+        "name": "Moment le moins cher des prochaines 24 h",
+        "state_attributes": {
+          "price": {
+            "name": "Prix"
+          },
+          "end": {
+            "name": "Fin"
+          },
+          "window_end": {
+            "name": "Fin de la fenêtre"
+          },
+          "window_complete": {
+            "name": "Fenêtre complète"
+          }
+        }
       }
     }
   },
@@ -309,6 +369,10 @@
     "sources_deprecated": {
       "title": "Energy-Charts va arrêter le point d'accès solaire et éolien",
       "description": "L'API d'Energy-Charts marque comme obsolète le point d'accès des parts solaire et éolienne. Il fonctionnera encore au moins six mois. Surveillez les mises à jour de l'intégration."
+    },
+    "price_deprecated": {
+      "title": "Energy-Charts va fermer le point d'accès des prix",
+      "description": "L'API Energy-Charts marque le point d'accès des prix day-ahead comme obsolète. Il fonctionne encore au moins six mois. Surveillez une mise à jour de l'intégration."
     }
   },
   "exceptions": {

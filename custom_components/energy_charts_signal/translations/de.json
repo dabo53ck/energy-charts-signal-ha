@@ -30,11 +30,13 @@
         "title": "Optionen",
         "data": {
           "postal_code": "Postleitzahl (optional)",
-          "window_duration": "Länge des grünsten Zeitfensters"
+          "window_duration": "Länge des grünsten Zeitfensters",
+          "price_zone": "Börsenpreis (Gebotszone)"
         },
         "data_description": {
           "postal_code": "Energy-Charts wertet sie noch nicht aus. Leer lassen, um sie zu entfernen.",
-          "window_duration": "Wie lange dein Gerät läuft, in ganzen Viertelstunden von 15 Minuten bis 12 Stunden. Die Sensoren zum grünsten Zeitfenster suchen den Abschnitt dieser Länge mit dem höchsten Anteil."
+          "window_duration": "Wie lange dein Gerät läuft, in ganzen Viertelstunden von 15 Minuten bis 12 Stunden. Die Sensoren zum grünsten Zeitfenster suchen den Abschnitt dieser Länge mit dem höchsten Anteil.",
+          "price_zone": "Standardmäßig aus. Ergänzt den Day-Ahead-Börsenpreis der Gebotszone und die günstigsten Zeiten. Es ist der Großhandelspreis ohne Steuern, Netzentgelte und Aufschläge des Anbieters, und die Lizenz der Preise hängt von der Zone ab."
         }
       }
     },
@@ -117,7 +119,17 @@
         "editor_hours": "Angezeigte Stunden",
         "editor_max_phases": "Angezeigte Zeilen",
         "greenest_window": "Grünstes {duration}-Fenster: {time}",
-        "until": "bis {time}"
+        "until": "bis {time}",
+        "editor_show_price": "Börsenpreis zeigen",
+        "price": "Preis",
+        "cheapest_at": "Am günstigsten {time}",
+        "cheapest_24h": "Günstigster Zeitpunkt nächste 24 h",
+        "no_price": "Schalte den Börsenpreis unter Konfigurieren am Eintrag ein."
+      }
+    },
+    "price_zone": {
+      "options": {
+        "off": "Aus"
       }
     }
   },
@@ -298,6 +310,54 @@
             "name": "Länge (Minuten)"
           }
         }
+      },
+      "price": {
+        "name": "Börsenpreis",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          },
+          "zone": {
+            "name": "Gebotszone"
+          },
+          "license": {
+            "name": "Lizenz"
+          }
+        }
+      },
+      "cheapest_today": {
+        "name": "Günstigster Zeitpunkt heute",
+        "state_attributes": {
+          "price": {
+            "name": "Preis"
+          },
+          "end": {
+            "name": "Ende"
+          },
+          "window_end": {
+            "name": "Fensterende"
+          },
+          "window_complete": {
+            "name": "Fenster vollständig"
+          }
+        }
+      },
+      "cheapest_24h": {
+        "name": "Günstigster Zeitpunkt nächste 24 h",
+        "state_attributes": {
+          "price": {
+            "name": "Preis"
+          },
+          "end": {
+            "name": "Ende"
+          },
+          "window_end": {
+            "name": "Fensterende"
+          },
+          "window_complete": {
+            "name": "Fenster vollständig"
+          }
+        }
       }
     }
   },
@@ -309,6 +369,10 @@
     "sources_deprecated": {
       "title": "Energy-Charts schaltet den Solar- und Wind-Endpunkt ab",
       "description": "Die Energy-Charts-API markiert den Endpunkt für den Solar- und Windanteil als veraltet. Er funktioniert noch mindestens sechs Monate. Achte auf ein Update der Integration."
+    },
+    "price_deprecated": {
+      "title": "Energy-Charts schaltet den Preis-Endpunkt ab",
+      "description": "Die Energy-Charts-API markiert den Endpunkt für die Day-Ahead-Preise als veraltet. Er funktioniert noch mindestens sechs Monate. Achte auf ein Update der Integration."
     }
   },
   "exceptions": {

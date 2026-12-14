@@ -30,11 +30,13 @@
         "title": "Options",
         "data": {
           "postal_code": "Postal code (optional)",
-          "window_duration": "Length of the greenest window"
+          "window_duration": "Length of the greenest window",
+          "price_zone": "Day-ahead price (bidding zone)"
         },
         "data_description": {
           "postal_code": "Energy-Charts does not use it yet. Leave empty to remove it.",
-          "window_duration": "How long your appliance runs, in whole quarter hours from 15 minutes to 12 hours. The Greenest window sensors look for the stretch of this length with the highest share."
+          "window_duration": "How long your appliance runs, in whole quarter hours from 15 minutes to 12 hours. The Greenest window sensors look for the stretch of this length with the highest share.",
+          "price_zone": "Off by default. Adds the day-ahead spot price of the bidding zone and the cheapest times. It is the wholesale price without taxes, grid fees or supplier margins, and the licence of the prices depends on the zone."
         }
       }
     },
@@ -117,7 +119,17 @@
         "editor_hours": "Hours shown",
         "editor_max_phases": "Rows shown",
         "greenest_window": "Greenest {duration} window: {time}",
-        "until": "until {time}"
+        "until": "until {time}",
+        "editor_show_price": "Show the day-ahead price",
+        "price": "Price",
+        "cheapest_at": "Cheapest {time}",
+        "cheapest_24h": "Cheapest time next 24 h",
+        "no_price": "Turn on the day-ahead price under Configure on the entry."
+      }
+    },
+    "price_zone": {
+      "options": {
+        "off": "Off"
       }
     }
   },
@@ -298,6 +310,54 @@
             "name": "Length (minutes)"
           }
         }
+      },
+      "price": {
+        "name": "Day-ahead price",
+        "state_attributes": {
+          "forecast": {
+            "name": "Forecast"
+          },
+          "zone": {
+            "name": "Bidding zone"
+          },
+          "license": {
+            "name": "Licence"
+          }
+        }
+      },
+      "cheapest_today": {
+        "name": "Cheapest time today",
+        "state_attributes": {
+          "price": {
+            "name": "Price"
+          },
+          "end": {
+            "name": "End"
+          },
+          "window_end": {
+            "name": "Window end"
+          },
+          "window_complete": {
+            "name": "Window complete"
+          }
+        }
+      },
+      "cheapest_24h": {
+        "name": "Cheapest time next 24 h",
+        "state_attributes": {
+          "price": {
+            "name": "Price"
+          },
+          "end": {
+            "name": "End"
+          },
+          "window_end": {
+            "name": "Window end"
+          },
+          "window_complete": {
+            "name": "Window complete"
+          }
+        }
       }
     }
   },
@@ -309,6 +369,10 @@
     "sources_deprecated": {
       "title": "Energy-Charts will shut down the solar and wind endpoint",
       "description": "The Energy-Charts API marks the endpoint for the solar and wind shares as deprecated. It keeps working for at least six months. Watch for an update of the integration."
+    },
+    "price_deprecated": {
+      "title": "Energy-Charts will shut down the price endpoint",
+      "description": "The Energy-Charts API marks the endpoint for the day-ahead prices as deprecated. It keeps working for at least six months. Watch for an update of the integration."
     }
   },
   "exceptions": {
