@@ -26,8 +26,9 @@ to open the details of its sensor.
 | *Source mix* | 12 × 7 | Solar, wind and other renewables for the next 24 hours, with the renewable share as a line and the signal as a strip. |
 | *Day-ahead price* | 12 × 4 | The day-ahead price of the next 12 or 24 hours as bars: the height is the price and the colour the signal at that time, so green and cheap times show together. The cheapest time is marked, and the licence of the prices is named below the chart. |
 
-The sizes are columns × rows of a sections dashboard; you can make most
-cards larger or smaller. Where the forecast ends, the charts are hatched
+The sizes are columns × rows of a sections dashboard. You can resize most
+cards, but not below the size their content needs: Home Assistant keeps them
+at least that large, also when a smaller size is set. Where the forecast ends, the charts are hatched
 and say so. A small triangle marks the greenest time ahead; it is the same
 time as the one of the *Greenest time* sensors, so cards and automations
 agree.
@@ -40,9 +41,9 @@ With the day-ahead price turned on for the country (see
 [Setup](../README.md#setup)), other cards show it as well. *Share bars* and
 *Today and tomorrow* draw the price as a line over the bars, on its own
 scale, with a dot at the cheapest time, and name the price now and the
-cheapest time below the chart. The *Signal tile* puts the price now in its
-second line, and the *Best time* card adds the cheapest time to its bottom
-line. To leave the price out of a card, turn off its option *Show the
+cheapest time below the chart. When the *Signal tile* is wide enough, it
+puts the price now in its second line, and the *Best time* card adds the
+cheapest time to its bottom line. To leave the price out of a card, turn off its option *Show the
 day-ahead price*. While the price is off, the *Day-ahead price* card says
 where to turn it on.
 
@@ -64,7 +65,7 @@ where to turn it on.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/card-bars-dark.png">
-  <img src="images/card-bars-light.png" alt="Share bars card: the next 12 hours as bars, with the greenest time marked" width="500">
+  <img src="images/card-bars-light.png" alt="Share bars card: the next 12 hours as bars, with the greenest time marked, the greenest window as a band and the day-ahead price as a line" width="500">
 </picture>
 
 ### Phase list
@@ -110,7 +111,7 @@ where to turn it on.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/badge-price-dark.png">
-  <img src="images/badge-price-light.png" alt="The price badge: the price now and the cheapest time" width="235">
+  <img src="images/badge-price-light.png" alt="The price badge: the price now and the cheapest time" width="290">
 </picture>
 
 ## Options

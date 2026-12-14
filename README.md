@@ -127,7 +127,7 @@ install or update the integration, reload the page in the browser.
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/card-bars-dark.png">
-  <img src="docs/images/card-bars-light.png" alt="Share bars card: the next 12 hours as bars in the colours of the traffic signal, with the greenest time marked" width="500">
+  <img src="docs/images/card-bars-light.png" alt="Share bars card: the next 12 hours as bars in the colours of the traffic signal, with the greenest time marked, the greenest window as a band and the day-ahead price as a line" width="500">
 </picture>
 </p>
 
