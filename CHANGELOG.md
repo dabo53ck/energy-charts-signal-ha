@@ -6,26 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.0-rc.2] - 2026-12-14
+
+### Added
+
+- **Day-ahead price as an option.** Under **Configure**, pick the bidding
+  zone of the country (off by default). The entry then gets *Day-ahead
+  price* per kWh with the prices of today and tomorrow, and *Cheapest time
+  today* and *Cheapest time next 24 h*. It is the wholesale price without
+  taxes, grid fees or margins, and its licence depends on the zone (#27).
+  The dashboard cards show the price too: a new *Day-ahead price* card and
+  *Price* badge, a price line in *Share bars* and *Today and tomorrow*, the
+  price now in the *Signal tile* and the cheapest time in the *Best time*
+  card.
+
 ### Changed
 
-- While now is the greenest time, the *Best time* card says only until when,
-  for example "until 22:30", so the time fits narrow cards too.
-
-## [v0.3.0-rc.4] - 2026-12-13
-
-### Fixed
-
-- On the *Best time* card, "Greenest until …" no longer runs into the signal
-  word in narrow cards.
-
-## [v0.3.0-rc.3] - 2026-12-13
-
-### Changed
-
-- While now is the greenest time, the *Best time* card shows until when, for
-  example "Greenest until 14:45", instead of saying "Greenest now" again.
-
-## [v0.3.0-rc.2] - 2026-12-13
+- While now is the greenest time, the *Best time* card says until when, for
+  example "until 22:30", instead of "Greenest now" again.
 
 ### Fixed
 
