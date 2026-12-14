@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.0-rc.3] - 2026-12-14
+
+### Changed
+
+- The option for the greenest window is now called *Run time for the
+  greenest window*, and its description explains what it is for, with an
+  example.
+
+### Fixed
+
+- The labels of the greenest time in the charts stay readable where the
+  price line runs through them.
+
 ## [v0.3.0-rc.2] - 2026-12-14
 
 ### Added
