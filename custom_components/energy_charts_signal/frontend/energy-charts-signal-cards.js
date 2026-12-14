@@ -520,6 +520,16 @@ function chip(hass, country, compact = false) {
 
 // ---------- bar chart (shared by several cards) ----------
 
+// Where a marker label goes so it stays inside the chart: centred over the
+// marker where it fits, otherwise against the nearer edge. The label is
+// 12 px bold, about 6.6 px per character.
+function labelPlace(mx, label, width) {
+  const half = (String(label).length * 6.6) / 2;
+  if (mx - half < 2) return { x: 2, anchor: "start" };
+  if (mx + half > width - 2) return { x: width - 2, anchor: "end" };
+  return { x: mx, anchor: "middle" };
+}
+
 // Bars from `from` to `to`, placed by time; height is the share, colour the
 // signal. Hatched after the end of the forecast.
 function barChart(hass, uid, items, opts) {
@@ -560,8 +570,7 @@ function barChart(hass, uid, items, opts) {
     // Kept 5 px inside the edges, so the triangle is never cut in half.
     const mx = Math.min(width - 5, Math.max(5, x(marker.start) + (x(marker.end) - x(marker.start)) / 2));
     const my = height - (plot * Math.max(0, marker.share)) / top;
-    let anchor = mx < 60 ? "start" : mx > width - 60 ? "end" : "middle";
-    let lx = mx;
+    let { x: lx, anchor } = labelPlace(mx, marker.label, width);
     // Move the label off the dashed now line when they would meet.
     const nx = nowLine ? x(new Date()) : -1000;
     if (anchor === "middle" && Math.abs(mx - nx) < 45) {
@@ -630,11 +639,14 @@ function priceFor(country, from, to, show = true) {
 }
 
 // One line under a chart: the price line, the price now and the cheapest time.
-function priceLegend(hass, country) {
+function priceLegend(hass, country, narrow = false) {
   const price = country.price;
   if (!price) return "";
   const now = price.available ? formatPrice(hass, price.now, price.currency) : unavailableWord(hass);
-  const cheap = cheapestLine(hass, price);
+  // Narrow cards name only the time of the cheapest price, so the line fits.
+  const cheap = narrow && price.cheapest
+    ? text(hass, "cheapest_at", { time: formatWhen(hass, price.cheapest.time) })
+    : cheapestLine(hass, price);
   const line = `<svg width="16" height="10" aria-hidden="true"><line x1="0" x2="16" y1="5" y2="5" stroke="var(--primary-text-color)" stroke-width="1.6"/></svg>`;
   return `<div class="pline">${line}<span>${esc(text(hass, "price"))} ${esc(now)}${cheap ? ` · ${esc(cheap)}` : ""}</span></div>`;
 }
@@ -854,7 +866,11 @@ class EcsElement extends HTMLElement {
   // Height of the card in a sections view: its rows from grid_options, or
   // the default rows of the card.
   rowsHeight() {
-    const rows = Number(this._config?.grid_options?.rows) || this.getGridOptions?.().rows || 1;
+    // Clamped like Home Assistant does it, to the card's minimum and maximum.
+    const grid = this.getGridOptions?.() || {};
+    let rows = Number(this._config?.grid_options?.rows) || grid.rows || 1;
+    if (grid.min_rows) rows = Math.max(rows, grid.min_rows);
+    if (grid.max_rows) rows = Math.min(rows, grid.max_rows);
     return rows * 56 + (rows - 1) * 8;
   }
 
@@ -990,7 +1006,7 @@ class EcsTileCard extends EcsElement {
 
   getGridOptions() {
     const rows = this._config?.show_strip ? 2 : 1;
-    return { columns: 6, rows, min_columns: 4, min_rows: rows, max_rows: rows };
+    return { columns: 6, rows, min_columns: 6, min_rows: rows, max_rows: rows };
   }
 
   render(hass, country) {
@@ -1000,7 +1016,10 @@ class EcsTileCard extends EcsElement {
     }
     const color = signalColor(hass, country.signal);
     const line = nextLine(hass, country);
-    const price = this._config.show_price && country.price?.available
+    // Only in a wide tile: in a narrow one the price would push out the
+    // next green phase, which is what the tile is for.
+    const wide = (this._size.width || 0) >= 300;
+    const price = this._config.show_price && wide && country.price?.available
       ? `${formatPrice(hass, country.price.now, country.price.currency)} · `
       : "";
     let inner = `<div class="tile"><span class="tic" style="background:color-mix(in srgb, ${color} 20%, transparent)">${houseIcon(hass, country.signal)}</span><div class="lines"><div class="t1">${esc(signalWord(hass, country, country.signal))} · ${esc(formatShare(hass, country.share))}</div><div class="t2">${esc(price)}${dot(hass, line.dot)}${esc(keepTogether(line.text))}</div></div></div>`;
@@ -1062,11 +1081,34 @@ class EcsBestTimeCard extends EcsElement {
   }
 
   getGridOptions() {
-    return { columns: 6, rows: 2, min_columns: 4, min_rows: 2, max_rows: 3 };
+    return { columns: 6, rows: 2, min_columns: 6, min_rows: 2, max_rows: 3 };
+  }
+
+  // The cheapest time for the bottom line, as long as the width allows:
+  // with the share now and the price, the time and price, or only the time
+  // behind a price icon.
+  cheapFoot(hass, country, nowText = "") {
+    const width = this._size.width || 0;
+    const cheapest = country.price.cheapest;
+    if (width >= 300) {
+      const line = esc(cheapestLine(hass, country.price, true));
+      return nowText ? `<span>${esc(nowText)}</span><span>${line}</span>` : line;
+    }
+    if (width >= 240) return esc(text(hass, "cheapest_at", { time: formatWhen(hass, cheapest.time) }));
+    const icon = svgIcon(ICONS.cash, "var(--secondary-text-color)", 14).replace("<svg ", '<svg style="vertical-align:-3px;margin-right:4px" ');
+    return `${icon}${esc(formatWhen(hass, cheapest.time))}`;
   }
 
   render(hass, country) {
-    const head = `<div class="sub">${esc(country.greenestNow ? text(hass, "greenest_now") : bestLabel(hass, country))}</div>`;
+    // A narrow card gets the short title: a second title line would push
+    // the bottom line out of the card.
+    const narrowTitle = (this._size.width || 0) > 0 && this._size.width < 300;
+    const title = country.greenestNow
+      ? text(hass, "greenest_now")
+      : narrowTitle
+        ? text(hass, "greenest_time")
+        : bestLabel(hass, country);
+    const head = `<div class="sub">${esc(title)}</div>`;
     if (!country.available || (!country.best && !country.greenestNow)) {
       const word = country.available ? hass.localize?.("state.default.unknown") || "Unknown" : unavailableWord(hass);
       return this.card(country, "greenest_24h", `${head}<div class="big"><span class="time">--:--</span></div><div class="meta"><span>${esc(word)}</span></div>`);
@@ -1077,12 +1119,7 @@ class EcsBestTimeCard extends EcsElement {
     const nowText = `${text(hass, "now")} ${formatShare(hass, country.share)} · ${signalWord(hass, country, country.signal)}`;
     const wide = (this._size.width || 0) >= 300;
     let nowLine = `<div class="foot">${esc(nowText)}</div>`;
-    if (cheapest) {
-      // Narrow: only the time, so the line is not cut ("Cheapest 23:45").
-      nowLine = wide
-        ? `<div class="foot two"><span>${esc(nowText)}</span><span>${esc(cheapestLine(hass, country.price, true))}</span></div>`
-        : `<div class="foot">${esc(text(hass, "cheapest_at", { time: formatWhen(hass, cheapest.time) }))}</div>`;
-    }
+    if (cheapest) nowLine = `<div class="foot${wide ? " two" : ""}">${this.cheapFoot(hass, country, nowText)}</div>`;
     if (country.greenestNow) {
       // Not "Greenest now" a third time: the title says it, this line only
       // until when ("until 22:30"), short enough for narrow cards.
@@ -1092,11 +1129,7 @@ class EcsBestTimeCard extends EcsElement {
         : country.greenNow
           ? nextLine(hass, country).text
           : "";
-      let foot = "";
-      if (cheapest) {
-        const cheapText = wide ? cheapestLine(hass, country.price, true) : text(hass, "cheapest_at", { time: formatWhen(hass, cheapest.time) });
-        foot = `<div class="foot">${esc(cheapText)}</div>`;
-      }
+      const foot = cheapest ? `<div class="foot">${this.cheapFoot(hass, country)}</div>` : "";
       const inner = `${head}<div class="big"><span class="time">${esc(text(hass, "now"))}</span><span class="pct">${esc(formatShare(hass, country.share))}</span></div><div class="meta"><span>${esc(line)}</span><span>${dot(hass, country.signal)}${esc(signalWord(hass, country, country.signal))}</span></div>${foot}`;
       return this.card(country, "greenest_now", inner);
     }
@@ -1125,7 +1158,7 @@ class EcsBarsCard extends EcsElement {
   }
 
   getGridOptions() {
-    return { columns: 12, rows: 4, min_columns: 6, min_rows: 3, max_rows: 6 };
+    return { columns: 12, rows: 4, min_columns: 6, min_rows: 4, max_rows: 6 };
   }
 
   render(hass, country) {
@@ -1134,7 +1167,11 @@ class EcsBarsCard extends EcsElement {
     const right = line.duration
       ? `${esc(line.text.split("-")[0])}<br>${esc(text(hass, "next_green_for", { duration: formatDuration(hass, line.duration) }))}`
       : `${dot(hass, line.dot)}${esc(line.text)}`;
-    const head = `<div class="head"><div class="row"><span class="name">${esc(country.name)}</span>${chip(hass, country, narrow)}</div><div class="right">${right}</div></div>`;
+    // Narrow: the next green phase goes under the name, not beside it,
+    // where it would wrap into a column of single words.
+    const head = narrow
+      ? `<div class="head"><div class="row"><span class="name">${esc(country.name)}</span>${chip(hass, country, narrow)}</div></div><div class="sub">${dot(hass, line.dot)}${esc(keepTogether(line.text))}</div>`
+      : `<div class="head"><div class="row"><span class="name">${esc(country.name)}</span>${chip(hass, country, narrow)}</div><div class="right">${right}</div></div>`;
     const hours = Number(this._config.hours) === 24 ? 24 : 12;
     const from = new Date();
     const to = new Date(from.getTime() + hours * HOUR);
@@ -1154,7 +1191,9 @@ class EcsBarsCard extends EcsElement {
           price: priceFor(country, from, to, this._config.show_price),
         }),
     };
-    const legend = this._config.show_price ? priceLegend(hass, country) : "";
+    // The legend needs the room of four rows; below that the chart keeps it.
+    const roomy = this.rowsHeight() >= 4 * 56 + 3 * 8 && (this._size.width || 480) >= 300;
+    const legend = this._config.show_price && roomy ? priceLegend(hass, country, (this._size.width || 480) < 480) : "";
     return this.card(country, "share", `${head}<div class="slot" data-slot="chart" style="margin-top:8px;min-height:120px"></div>${legend}`);
   }
 }
@@ -1181,12 +1220,13 @@ class EcsPhasesCard extends EcsElement {
   }
 
   getGridOptions() {
-    return { columns: 12, rows: 4, min_columns: 6, min_rows: 2, max_rows: 8 };
+    return { columns: 12, rows: 4, min_columns: 6, min_rows: 3, max_rows: 8 };
   }
 
   render(hass, country) {
     const narrow = (this._size.width || 480) < 380;
-    const head = `<div class="head"><span class="name">${esc(country.name)}</span>${chip(hass, country)}</div>`;
+    // Narrow: the chip without the signal word, as in the share bars.
+    const head = `<div class="head"><span class="name">${esc(country.name)}</span>${chip(hass, country, narrow)}</div>`;
     const now = new Date();
     const items = country.forecast.filter((item) => item.end > now);
     const phases = [];
@@ -1202,7 +1242,13 @@ class EcsPhasesCard extends EcsElement {
     }
     const marked = markedItem(country, items);
     const bestAt = marked ? marked.start : null;
-    const rows = phases.slice(0, Math.max(1, Number(this._config.max_phases) || 4)).map((phase, index) => {
+    // No more rows than the card's height holds, so none is cut in half:
+    // padding and head take about 57 px, the window line 38 (62 when it
+    // wraps in a narrow card), a row 32 (40 when narrow rows wrap).
+    const room = this.rowsHeight() - 57 - (country.window ? (narrow ? 62 : 38) : 0) - 20;
+    const fit = Math.max(1, Math.floor((room + 12) / (narrow ? 40 : 32)));
+    const limit = Math.min(fit, Math.max(1, Number(this._config.max_phases) || 4));
+    const rows = phases.slice(0, limit).map((phase, index) => {
       const from = index === 0 ? text(hass, "now") : formatWhen(hass, phase.start);
       const sameDay = dayOffset(hass, phase.start) === dayOffset(hass, phase.end) && index > 0;
       const to = sameDay && wallClock(hass, phase.end).minutes !== 0 ? formatTime(hass, phase.end) : formatEnd(hass, phase.end);
@@ -1219,9 +1265,10 @@ class EcsPhasesCard extends EcsElement {
       return `<div class="ph"><i style="background:${signalColor(hass, phase.signal)}"></i><span>${esc(from)} - ${esc(to)}</span><span>${word}</span><span class="range">${esc(range)}</span>${tag}</div>`;
     });
     // The last row already shows where the forecast ends when it reaches it.
-    const shown = phases.slice(0, Math.max(1, Number(this._config.max_phases) || 4));
+    const shown = phases.slice(0, limit);
     const reachesEnd = shown.length && country.forecastEnd && +shown.at(-1).end >= +country.forecastEnd;
-    const foot = country.forecastEnd && !reachesEnd
+    // Narrow cards leave "Forecast until" out: it would wrap and be cut.
+    const foot = country.forecastEnd && !reachesEnd && !narrow
       ? `<div class="foot">${esc(text(hass, "forecast_until", { time: formatEnd(hass, country.forecastEnd) }))}</div>`
       : "";
     return this.card(country, "share", `${head}<div class="list${narrow ? " narrow" : ""}">${rows.join("")}</div>${windowLine(hass, country)}${foot}`);
@@ -1242,7 +1289,7 @@ const LARGE_CSS = `
 
 function facts(hass, country) {
   const cell = (key, value, note = "") =>
-    `<div><div class="k">${esc(key)}</div><div class="v">${esc(value)}</div><div class="k">${esc(note)}</div></div>`;
+    `<div><div class="k">${esc(key)}</div><div class="v">${esc(keepTogether(value))}</div><div class="k">${esc(note)}</div></div>`;
   let first;
   if (country.greenNow && country.greenUntil) {
     first = cell(text(hass, "next_green_phase"), text(hass, "green_until", { time: formatEnd(hass, country.greenUntil) }));
@@ -1329,7 +1376,8 @@ class EcsTwoDayCard extends EcsElement {
   }
 
   getGridOptions() {
-    return { columns: 12, rows: 7, min_columns: 9, min_rows: 6, max_rows: 9 };
+    // Full width at least: narrower, the facts wrap and push the credit out.
+    return { columns: 12, rows: 7, min_columns: 12, min_rows: 7, max_rows: 9 };
   }
 
   render(hass, country) {
@@ -1398,8 +1446,12 @@ class EcsTwoDayCard extends EcsElement {
     this._draw = { today: drawToday, tomorrow: drawTomorrow };
     const todayChart = `<div class="slot" data-slot="today" style="min-height:100px"></div>`;
     const withPrice = this._config.show_price && country.price;
-    const legend = withPrice ? priceLegend(hass, country) : "";
-    const credit = withPrice && country.price.credit ? `<div class="credit">${esc(country.price.credit)}</div>` : "";
+    // Below the default seven rows the legend would push the facts out.
+    const legend = withPrice && this.rowsHeight() >= 7 * 56 + 6 * 8 ? priceLegend(hass, country, (this._size.width || 480) < 480) : "";
+    // The licence of the prices only where the card has room for it; the
+    // price sensors carry it as well.
+    const roomy = (this._size.width || 480) >= 480;
+    const credit = withPrice && roomy && country.price.credit ? `<div class="credit">${esc(country.price.credit)}</div>` : "";
     const inner = `${head}<div class="lane">${esc(text(hass, "today"))}</div>${todayChart}<div class="lane">${esc(text(hass, "tomorrow"))}</div>${tomorrowChart}${legend}${facts(hass, country)}<div class="credit">${esc(text(hass, "data_credit"))}</div>${credit}`;
     return this.card(country, "share", inner);
   }
@@ -1413,7 +1465,7 @@ class EcsSourcesCard extends EcsElement {
   }
 
   getGridOptions() {
-    return { columns: 12, rows: 7, min_columns: 9, min_rows: 5, max_rows: 9 };
+    return { columns: 12, rows: 7, min_columns: 9, min_rows: 6, max_rows: 9 };
   }
 
   render(hass, country) {
@@ -1538,15 +1590,32 @@ function priceChart(hass, uid, country, opts) {
       out += `<text x="${tx.toFixed(1)}" y="${(height * 0.68).toFixed(1)}" class="muted" text-anchor="middle">${esc(text(hass, "no_forecast_yet"))}</text>`;
     }
   }
+  let markBox = null;
   if (cheap) {
     const my = Math.min(y(cheap.price), y0);
-    const anchor = mx < 60 ? "start" : mx > width - 60 ? "end" : "middle";
+    const label = `${formatWhen(hass, cheap.start)} · ${formatPrice(hass, cheap.price, price.currency, true)}`;
+    const place = labelPlace(mx, label, width);
+    const w = String(label).length * 6.6;
+    const x0 = place.anchor === "start" ? place.x : place.anchor === "end" ? place.x - w : place.x - w / 2;
+    markBox = { x0, x1: x0 + w, y: my - 14 };
     out += `<path d="M${(mx - 5).toFixed(1)} ${(my - 10).toFixed(1)} l5 6 l5 -6z" fill="var(--primary-text-color)"/>`;
-    out += `<text x="${mx.toFixed(1)}" y="${(my - 14).toFixed(1)}" class="mark" text-anchor="${anchor}">${esc(`${formatWhen(hass, cheap.start)} · ${formatPrice(hass, cheap.price, price.currency, true)}`)}</text>`;
+    out += `<text x="${place.x.toFixed(1)}" y="${(my - 14).toFixed(1)}" class="mark" text-anchor="${place.anchor}">${esc(label)}</text>`;
   }
-  // The highest price as the scale, on the side away from the marker.
-  const left = mx > width / 2;
-  const scale = `<text class="halo" x="${left ? 2 : width - 2}" y="${(y(hi) - 5).toFixed(1)}" text-anchor="${left ? "start" : "end"}">${esc(formatPrice(hass, hi, price.currency, true))}</text>`;
+  // The highest price as the scale, on the side away from the marker, and
+  // left out where it would still run into the marker's label.
+  const scaleText = formatPrice(hass, hi, price.currency, true);
+  const sw = scaleText.length * 6;
+  const sy = y(hi) - 5;
+  const clear = (left) => {
+    if (!markBox || Math.abs(markBox.y - sy) >= 18) return true;
+    const x0 = left ? 2 : width - 2 - sw;
+    return x0 + sw < markBox.x0 || x0 > markBox.x1;
+  };
+  const preferLeft = mx > width / 2;
+  const side = clear(preferLeft) ? preferLeft : clear(!preferLeft) ? !preferLeft : null;
+  const scale = side === null
+    ? ""
+    : `<text class="halo" x="${side ? 2 : width - 2}" y="${sy.toFixed(1)}" text-anchor="${side ? "start" : "end"}">${esc(scaleText)}</text>`;
   const zero = lo < 0 ? `<line x1="0" x2="${width}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="var(--primary-text-color)" stroke-width="0.8" stroke-dasharray="3 3" opacity="0.6"/>` : "";
   const axis = ticks
     .map((tick) => {
@@ -1587,9 +1656,16 @@ class EcsPriceCard extends EcsElement {
     }
     const now = price.available ? formatPrice(hass, price.now, price.currency) : unavailableWord(hass);
     const head = `<div class="head"><span class="name">${esc(country.name)}</span><span class="now">${esc(now)}</span></div>`;
-    const sub = `<div class="sub">${esc(cheapestLine(hass, price) || text(hass, "price"))}</div>`;
     const hours = Number(this._config.hours) === 12 ? 12 : 24;
     const narrow = (this._size.width || 480) < 360;
+    // Narrow: only the time, so the line does not push the axis out of the card.
+    const cheapText = narrow && price.cheapest
+      ? text(hass, "cheapest_at", { time: formatWhen(hass, price.cheapest.time) })
+      : cheapestLine(hass, price);
+    // Narrow and below four rows the chart needs the room; its marker names
+    // the cheapest time anyway.
+    const low = this.rowsHeight() < 4 * 56 + 3 * 8;
+    const sub = narrow && low ? "" : `<div class="sub">${esc(cheapText || text(hass, "price"))}</div>`;
     const from = new Date();
     const to = new Date(from.getTime() + hours * HOUR);
     this._draw = {
@@ -1605,7 +1681,7 @@ class EcsPriceCard extends EcsElement {
     };
     // The licence of the prices; narrow cards leave it to the more-info dialog.
     const credit = price.credit && !narrow ? `<div class="credit">${esc(price.credit)}</div>` : "";
-    return this.card(country, "price", `${head}${sub}<div class="slot" data-slot="chart" style="margin-top:8px;min-height:120px"></div>${credit}`, `${country.name}, ${text(hass, "price")} ${now}`);
+    return this.card(country, "price", `${head}${sub}<div class="slot" data-slot="chart" style="margin-top:8px;min-height:80px"></div>${credit}`, `${country.name}, ${text(hass, "price")} ${now}`);
   }
 }
 
