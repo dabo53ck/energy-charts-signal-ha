@@ -12,6 +12,15 @@ The integration asks two endpoints of the
 | `/v2/signal` | Renewable share and traffic signal, from midnight to the end of the forecast |
 | `/ren_share_forecast` | Solar, onshore wind and offshore wind shares, and its own renewable share |
 
+With the day-ahead price turned on, it also asks `/v2/price` for today and
+tomorrow of the chosen bidding zone, once an hour and after midday with
+every update until the next day's prices are there. It asks even while the
+signal endpoint fails. If the price request fails, the price sensors keep
+the stored prices and the next try waits an hour; the other sensors do not
+depend on the prices. The API documents the prices in EUR/MWh, and the
+integration divides them by 1000 for EUR/kWh. The Ukrainian zone UA-IPS
+answers in UAH/MWh, so the integration takes the currency from the answer.
+
 *Other renewable share* is the renewable share of the second endpoint minus
 solar and wind. Energy-Charts updates the two endpoints at different times,
 so right after new data comes out, solar, wind and other can add up to a

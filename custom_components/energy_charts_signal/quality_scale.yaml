@@ -1,12 +1,12 @@
 # Status of the Integration Quality Scale rules of Home Assistant,
 # https://contributors.home-assistant.io/core/quality-scale/rules/
 # A custom integration is not graded by Home Assistant; this file is the
-# maintainer's own account. Checked against the code on 6 December 2026.
+# maintainer's own account. Checked against the code on 13 December 2026.
 rules:
   # Bronze
   action-setup:
-    status: exempt
-    comment: The integration has no actions.
+    status: done
+    comment: find_greenest_window is registered in async_setup.
   appropriate-polling: done
   brands:
     status: done
@@ -18,8 +18,8 @@ rules:
     status: exempt
     comment: No dependencies; the API client is part of the integration.
   docs-actions:
-    status: exempt
-    comment: The integration has no actions.
+    status: done
+    comment: find_greenest_window is described in the README.
   docs-conditions:
     status: exempt
     comment: The integration has no conditions of its own.
@@ -41,8 +41,8 @@ rules:
 
   # Silver
   action-exceptions:
-    status: exempt
-    comment: The integration has no actions.
+    status: done
+    comment: Wrong input and unloaded entries raise ServiceValidationError.
   config-entry-unloading: done
   docs-configuration-parameters: done
   docs-installation-parameters: done

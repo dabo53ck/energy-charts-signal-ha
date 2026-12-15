@@ -27,17 +27,22 @@
   "options": {
     "step": {
       "init": {
-        "title": "Postleitzahl",
+        "title": "Optionen",
         "data": {
-          "postal_code": "Postleitzahl (optional)"
+          "postal_code": "Postleitzahl (optional)",
+          "window_duration": "Laufzeit für das grünste Zeitfenster",
+          "price_zone": "Börsenpreis (Gebotszone)"
         },
         "data_description": {
-          "postal_code": "Energy-Charts wertet sie noch nicht aus. Leer lassen, um sie zu entfernen."
+          "postal_code": "Energy-Charts wertet sie noch nicht aus. Leer lassen, um sie zu entfernen.",
+          "window_duration": "Für ein Gerät mit fester Laufzeit, zum Beispiel eine Spülmaschine mit 2 Stunden. Die Integration sucht in den nächsten 24 Stunden den Zeitraum dieser Länge mit dem höchsten durchschnittlichen Ökostromanteil. Der Sensor „Grünstes Zeitfenster“ zeigt, wann er beginnt, und „Im grünsten Zeitfenster“ ist an, solange er läuft, etwa um das Gerät per Automation zu starten. Ganze Viertelstunden von 15 Minuten bis 12 Stunden.",
+          "price_zone": "Standardmäßig aus. Ergänzt den Day-Ahead-Börsenpreis der Gebotszone und die günstigsten Zeiten. Es ist der Großhandelspreis ohne Steuern, Netzentgelte und Aufschläge des Anbieters, und die Lizenz der Preise hängt von der Zone ab."
         }
       }
     },
     "error": {
-      "invalid_postal_code": "Gib eine Postleitzahl aus 2 bis 10 Buchstaben, Ziffern, Leerzeichen oder Bindestrichen ein."
+      "invalid_postal_code": "Gib eine Postleitzahl aus 2 bis 10 Buchstaben, Ziffern, Leerzeichen oder Bindestrichen ein.",
+      "invalid_window_duration": "Gib ganze Viertelstunden von 15 Minuten bis 12 Stunden ein."
     }
   },
   "selector": {
@@ -112,7 +117,19 @@
         "editor_show_share": "Ökostromanteil anzeigen",
         "editor_show_strip": "Die nächsten 12 Stunden als Streifen zeigen",
         "editor_hours": "Angezeigte Stunden",
-        "editor_max_phases": "Angezeigte Zeilen"
+        "editor_max_phases": "Angezeigte Zeilen",
+        "greenest_window": "Grünstes {duration}-Fenster: {time}",
+        "until": "bis {time}",
+        "editor_show_price": "Börsenpreis zeigen",
+        "price": "Preis",
+        "cheapest_at": "Am günstigsten {time}",
+        "cheapest_24h": "Günstigster Zeitpunkt nächste 24 h",
+        "no_price": "Schalte den Börsenpreis unter Konfigurieren am Eintrag ein."
+      }
+    },
+    "price_zone": {
+      "options": {
+        "off": "Aus"
       }
     }
   },
@@ -134,6 +151,14 @@
           },
           "best_share_24h": {
             "name": "Bester Anteil nächste 24 h"
+          }
+        }
+      },
+      "in_greenest_window": {
+        "name": "Im grünsten Zeitfenster",
+        "state_attributes": {
+          "until": {
+            "name": "Bis"
           }
         }
       }
@@ -271,6 +296,68 @@
             "name": "Prognose"
           }
         }
+      },
+      "greenest_window": {
+        "name": "Grünstes Zeitfenster",
+        "state_attributes": {
+          "end": {
+            "name": "Ende"
+          },
+          "share": {
+            "name": "Durchschnittlicher Anteil"
+          },
+          "duration_minutes": {
+            "name": "Länge (Minuten)"
+          }
+        }
+      },
+      "price": {
+        "name": "Börsenpreis",
+        "state_attributes": {
+          "forecast": {
+            "name": "Prognose"
+          },
+          "zone": {
+            "name": "Gebotszone"
+          },
+          "license": {
+            "name": "Lizenz"
+          }
+        }
+      },
+      "cheapest_today": {
+        "name": "Günstigster Zeitpunkt heute",
+        "state_attributes": {
+          "price": {
+            "name": "Preis"
+          },
+          "end": {
+            "name": "Ende"
+          },
+          "window_end": {
+            "name": "Fensterende"
+          },
+          "window_complete": {
+            "name": "Fenster vollständig"
+          }
+        }
+      },
+      "cheapest_24h": {
+        "name": "Günstigster Zeitpunkt nächste 24 h",
+        "state_attributes": {
+          "price": {
+            "name": "Preis"
+          },
+          "end": {
+            "name": "Ende"
+          },
+          "window_end": {
+            "name": "Fensterende"
+          },
+          "window_complete": {
+            "name": "Fenster vollständig"
+          }
+        }
       }
     }
   },
@@ -282,11 +369,51 @@
     "sources_deprecated": {
       "title": "Energy-Charts schaltet den Solar- und Wind-Endpunkt ab",
       "description": "Die Energy-Charts-API markiert den Endpunkt für den Solar- und Windanteil als veraltet. Er funktioniert noch mindestens sechs Monate. Achte auf ein Update der Integration."
+    },
+    "price_deprecated": {
+      "title": "Energy-Charts schaltet den Preis-Endpunkt ab",
+      "description": "Die Energy-Charts-API markiert den Endpunkt für die Day-Ahead-Preise als veraltet. Er funktioniert noch mindestens sechs Monate. Achte auf ein Update der Integration."
     }
   },
   "exceptions": {
     "update_failed": {
       "message": "Die Prognose konnte nicht abgerufen werden: {error}"
+    },
+    "entry_not_found": {
+      "message": "Kein Energy-Charts-Signal-Eintrag mit der ID {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "{entry} ist nicht geladen."
+    },
+    "invalid_duration": {
+      "message": "Die Dauer muss zwischen 15 Minuten und 24 Stunden liegen."
+    },
+    "invalid_range": {
+      "message": "Die Zeit zwischen „Beginn ab“ und „Ende bis“ ist kürzer als die Dauer."
+    }
+  },
+  "services": {
+    "find_greenest_window": {
+      "name": "Grünstes Zeitfenster finden",
+      "description": "Findet den Abschnitt der angegebenen Länge mit dem höchsten durchschnittlichen Ökostromanteil in der Prognose.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Land",
+          "description": "Der Energy-Charts-Signal-Eintrag des Landes."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Wie lange das Gerät läuft, von 15 Minuten bis 24 Stunden."
+        },
+        "start_after": {
+          "name": "Beginn ab",
+          "description": "Das Fenster beginnt zu dieser Zeit oder später. Standard: jetzt."
+        },
+        "end_before": {
+          "name": "Ende bis",
+          "description": "Das Fenster endet zu dieser Zeit oder früher. Standard: das Ende der Prognose."
+        }
+      }
     }
   }
 }

@@ -6,6 +6,49 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.0] - 2026-12-15
+
+### Added
+
+- **Greenest window.** For appliances that run for hours, the sensor
+  *Greenest window* shows the start of the stretch with the highest average
+  share, and *In greenest window* is on while it runs. Set the run time
+  under **Configure** (default 2 hours). The action *Find greenest window*
+  accepts any length from 15 minutes to 24 hours, plus a start and an end
+  limit. The *Share bars* and *Today and tomorrow* cards show the window as
+  a band, and the *Phase list* names it (#26). The new *Day-ahead price*
+  card shows the band as well.
+- **Day-ahead price as an option.** Under **Configure**, pick the bidding
+  zone of the country (off by default). The entry then gets *Day-ahead
+  price* per kWh with the prices of today and tomorrow, and *Cheapest time
+  today* and *Cheapest time next 24 h*. It is the wholesale price without
+  taxes, grid fees or margins, and its licence depends on the zone (#27).
+  The dashboard cards show the price too: a new *Day-ahead price* card and
+  *Price* badge, a price line in *Share bars* and *Today and tomorrow*, the
+  price now in the *Signal tile* and the cheapest time in the *Best time*
+  card.
+
+### Changed
+
+- While now is the greenest time, the *Best time* card says until when, for
+  example "until 22:30", instead of "Greenest now" again.
+- Cards keep the size their content needs: *Signal tile* and *Best time* at
+  least 6 columns, *Share bars* 4 rows, *Phase list* 3 rows, *Today and
+  tomorrow* the full width and 7 rows, *Source mix* 6 rows. A card set
+  smaller on a dashboard grows to that size. In narrow cards, the *Phase
+  list* shows only as many phases as fit and leaves out "Forecast until".
+
+### Fixed
+
+- In the *Phase list* the signal word no longer runs into the share when the
+  times are long, and "Forecast until" is left out when the last row already
+  ends there.
+- Time ranges such as *Next green* name the day only once and show midnight
+  as 24:00, for example "tomorrow 22:00-24:00".
+- In narrow cards the labels in the charts stay inside the card, and in
+  *Today and tomorrow* values such as "78 %" no longer break across two
+  lines.
+
 ## [v0.2.0] - 2026-12-12
 
 ### Added

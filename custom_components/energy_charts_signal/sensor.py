@@ -26,6 +26,7 @@ from .api import (
     SIGNAL_RED,
     SIGNAL_YELLOW,
     Interval,
+    PriceInterval,
     SourceInterval,
 )
 from .const import DOMAIN
@@ -39,6 +40,9 @@ from .entity import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# The sensors of the day-ahead price; removed again when the option is off.
+PRICE_KEYS = ("price", "cheapest_today", "cheapest_24h")
 
 PARALLEL_UPDATES = 0
 
@@ -149,16 +153,34 @@ async def async_setup_entry(
             EcsGreenestSensor(coordinator, "greenest_today", end_of_today),
             EcsGreenestSensor(coordinator, "greenest_24h", end_of_next_24h),
             EcsNextGreenSensor(coordinator),
+            EcsGreenestWindowSensor(coordinator),
             EcsForecastEndSensor(coordinator),
         ]
     )
+    registry = er.async_get(hass)
+    if coordinator.price_zone is not None:
+        async_add_entities(
+            [
+                EcsPriceSensor(coordinator),
+                EcsCheapestSensor(coordinator, "cheapest_today", end_of_today),
+                EcsCheapestSensor(coordinator, "cheapest_24h", end_of_next_24h),
+            ]
+        )
+    else:
+        # Turned off in the options: drop the price sensors instead of
+        # leaving them behind as "no longer provided".
+        for key in PRICE_KEYS:
+            entity_id = registry.async_get_entity_id(
+                "sensor", DOMAIN, f"{coordinator.country}_{key}"
+            )
+            if entity_id is not None:
+                registry.async_remove(entity_id)
     # A solar or wind sensor only for a series the country has: the API
     # sends null for the others (no solar share for Norway, no offshore
     # wind for most). The shares can also be missing at setup, their
     # endpoint fails more often, so a sensor is added once its values
     # arrive. One registered before is added right away, so it does not
     # linger as "not provided".
-    registry = er.async_get(hass)
     pending: list[EcsSourceSensorDescription] = []
     known: list[EcsSourceSensorDescription] = []
     for description in SOURCE_SENSORS:
@@ -375,6 +397,172 @@ class EcsNextGreenSensor(EcsEntity, SensorEntity):
         return {
             "end": local_iso(end),
             "duration_minutes": round((end - start).total_seconds() / 60),
+        }
+
+
+class EcsGreenestWindowSensor(EcsEntity, SensorEntity):
+    """Start of the greenest window of the length set in the options.
+
+    For appliances that run for hours: the stretch with the highest average
+    share, starting within the next 24 hours. Once it has started it stays
+    until its end, so the state can lie in the past while it runs; "In
+    greenest window" tells whether it is running.
+    """
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, coordinator: EcsCoordinator) -> None:
+        """Set up the sensor."""
+        super().__init__(coordinator, "greenest_window")
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Start of the window; unknown when the forecast is too short."""
+        window = self.coordinator.greenest_window(dt_util.utcnow())
+        return None if window is None else window.start
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """End, average share and length of the window."""
+        window = self.coordinator.greenest_window(dt_util.utcnow())
+        return {
+            "end": None if window is None else local_iso(window.end),
+            "share": None if window is None else window.share,
+            "duration_minutes": round(
+                self.coordinator.window_duration.total_seconds() / 60
+            ),
+        }
+
+
+def _per_kwh(item: PriceInterval) -> float:
+    """The price per MWh from the API per kWh, the unit of household tariffs."""
+    return round(item.price / 1000, 5)
+
+
+def price_attribution(license_text: str | None) -> str:
+    """Credit line of the prices: their licence differs by bidding zone."""
+    base = "Data: energy-charts.info (Fraunhofer ISE)"
+    if license_text is None:
+        return base
+    if license_text.startswith("CC BY 4.0"):
+        if "SMARD" in license_text:
+            return f"{base}, Bundesnetzagentur | SMARD.de, CC BY 4.0"
+        return f"{base}, CC BY 4.0"
+    return f"{base}, for private and internal use only"
+
+
+class EcsPriceEntity(EcsEntity):
+    """An entity of the day-ahead price.
+
+    It does not depend on the signal forecast: when Energy-Charts skips the
+    next day of the signal, the prices can still be there.
+    """
+
+    @property
+    def attribution(self) -> str:
+        """The credit line with the licence of the zone's prices."""
+        return price_attribution(self.coordinator.data.price_license)
+
+    @property
+    def available(self) -> bool:
+        """Available while updates work, whether or not the signal covers now."""
+        return self.coordinator.last_update_success
+
+
+class EcsPriceSensor(EcsPriceEntity, SensorEntity):
+    """Day-ahead spot market price of the current interval, with the forecast.
+
+    The wholesale price of the bidding zone, without taxes, grid fees or
+    supplier margins: good for comparing hours, not the price on the bill.
+    """
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 3
+    _unrecorded_attributes = frozenset({"forecast", "license"})
+
+    def __init__(self, coordinator: EcsCoordinator) -> None:
+        """Set up the price sensor."""
+        super().__init__(coordinator, "price")
+
+    def _current(self) -> PriceInterval | None:
+        return self.coordinator.data.price_at(dt_util.utcnow())
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        """EUR/kWh, or the currency the zone is priced in (UAH for Ukraine)."""
+        return f"{self.coordinator.data.price_currency or 'EUR'}/kWh"
+
+    @property
+    def available(self) -> bool:
+        """Unavailable when no price covers the current interval."""
+        return super().available and self._current() is not None
+
+    @property
+    def native_value(self) -> float | None:
+        """The price of the current interval in EUR/kWh."""
+        item = self._current()
+        return None if item is None else _per_kwh(item)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The prices from now on, the bidding zone and its licence."""
+        data = self.coordinator.data
+        return {
+            "forecast": [
+                {"start": local_iso(item.start), "price": _per_kwh(item)}
+                for item in data.prices_from(dt_util.utcnow())
+            ],
+            "zone": data.price_zone,
+            "license": data.price_license,
+        }
+
+
+class EcsCheapestSensor(EcsPriceEntity, SensorEntity):
+    """Start of the interval with the lowest price in a time window.
+
+    Like the greenest time sensors: only intervals that have not started yet
+    count, and the window ends where the known prices end.
+    """
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(
+        self,
+        coordinator: EcsCoordinator,
+        key: str,
+        window_end: Callable[[datetime], datetime],
+    ) -> None:
+        """Set up the sensor ``key`` for the window up to ``window_end``."""
+        super().__init__(coordinator, key)
+        self._window_end = window_end
+
+    def _cheapest(self) -> PriceInterval | None:
+        now = dt_util.utcnow()
+        end = self._window_end(now)
+        ahead = [
+            item for item in self.coordinator.data.prices if now < item.start < end
+        ]
+        # min() keeps the earliest of equal prices.
+        return min(ahead, key=lambda item: item.price, default=None)
+
+    @property
+    def native_value(self) -> datetime | None:
+        """Start of the cheapest interval; unknown when none is left."""
+        item = self._cheapest()
+        return None if item is None else item.start
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Price and end of that interval, and the window."""
+        now = dt_util.utcnow()
+        window_end = self._window_end(now)
+        prices_end = self.coordinator.data.prices_end
+        item = self._cheapest()
+        return {
+            "price": None if item is None else _per_kwh(item),
+            "end": None if item is None else local_iso(item.end),
+            "window_end": local_iso(window_end),
+            "window_complete": prices_end is not None and prices_end >= window_end,
         }
 
 

@@ -11,21 +11,14 @@ from homeassistant.util import dt as dt_util
 from .api import SIGNAL_GREEN, Interval
 from .const import ATTRIBUTION, DOMAIN, WEBSITE_URL
 from .coordinator import EcsCoordinator
+from .window import end_of_next_24h
+
+__all__ = ["EcsEntity", "end_of_next_24h", "end_of_today", "green_run_end", "local_iso"]
 
 
 def end_of_today(now: datetime) -> datetime:
     """Next local midnight."""
     return dt_util.start_of_local_day(dt_util.as_local(now).date() + timedelta(days=1))
-
-
-def end_of_next_24h(now: datetime) -> datetime:
-    """24 hours after the start of the current quarter hour.
-
-    Counted from the quarter hour, not from the second: the end then stays
-    the same between two changes of the values, and reads as a clock time.
-    """
-    start = now.replace(minute=now.minute - now.minute % 15, second=0, microsecond=0)
-    return dt_util.as_local(start + timedelta(hours=24))
 
 
 def local_iso(value: datetime) -> str:

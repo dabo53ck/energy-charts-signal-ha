@@ -27,17 +27,22 @@
   "options": {
     "step": {
       "init": {
-        "title": "Postal code",
+        "title": "Options",
         "data": {
-          "postal_code": "Postal code (optional)"
+          "postal_code": "Postal code (optional)",
+          "window_duration": "Run time for the greenest window",
+          "price_zone": "Day-ahead price (bidding zone)"
         },
         "data_description": {
-          "postal_code": "Energy-Charts does not use it yet. Leave empty to remove it."
+          "postal_code": "Energy-Charts does not use it yet. Leave empty to remove it.",
+          "window_duration": "For an appliance that runs for a fixed time, such as a dishwasher for 2 hours. The integration looks for the stretch of this length in the next 24 hours with the highest average renewable share. The sensor Greenest window shows when it starts, and In greenest window is on while it runs, for example to start the appliance with an automation. Whole quarter hours from 15 minutes to 12 hours.",
+          "price_zone": "Off by default. Adds the day-ahead spot price of the bidding zone and the cheapest times. It is the wholesale price without taxes, grid fees or supplier margins, and the licence of the prices depends on the zone."
         }
       }
     },
     "error": {
-      "invalid_postal_code": "Enter a postal code of 2 to 10 letters, digits, spaces or hyphens."
+      "invalid_postal_code": "Enter a postal code of 2 to 10 letters, digits, spaces or hyphens.",
+      "invalid_window_duration": "Enter whole quarter hours from 15 minutes to 12 hours."
     }
   },
   "selector": {
@@ -112,7 +117,19 @@
         "editor_show_share": "Show the renewable share",
         "editor_show_strip": "Show the next 12 hours as a strip",
         "editor_hours": "Hours shown",
-        "editor_max_phases": "Rows shown"
+        "editor_max_phases": "Rows shown",
+        "greenest_window": "Greenest {duration} window: {time}",
+        "until": "until {time}",
+        "editor_show_price": "Show the day-ahead price",
+        "price": "Price",
+        "cheapest_at": "Cheapest {time}",
+        "cheapest_24h": "Cheapest time next 24 h",
+        "no_price": "Turn on the day-ahead price under Configure on the entry."
+      }
+    },
+    "price_zone": {
+      "options": {
+        "off": "Off"
       }
     }
   },
@@ -134,6 +151,14 @@
           },
           "best_share_24h": {
             "name": "Best share next 24 h"
+          }
+        }
+      },
+      "in_greenest_window": {
+        "name": "In greenest window",
+        "state_attributes": {
+          "until": {
+            "name": "Until"
           }
         }
       }
@@ -271,6 +296,68 @@
             "name": "Forecast"
           }
         }
+      },
+      "greenest_window": {
+        "name": "Greenest window",
+        "state_attributes": {
+          "end": {
+            "name": "End"
+          },
+          "share": {
+            "name": "Average share"
+          },
+          "duration_minutes": {
+            "name": "Length (minutes)"
+          }
+        }
+      },
+      "price": {
+        "name": "Day-ahead price",
+        "state_attributes": {
+          "forecast": {
+            "name": "Forecast"
+          },
+          "zone": {
+            "name": "Bidding zone"
+          },
+          "license": {
+            "name": "Licence"
+          }
+        }
+      },
+      "cheapest_today": {
+        "name": "Cheapest time today",
+        "state_attributes": {
+          "price": {
+            "name": "Price"
+          },
+          "end": {
+            "name": "End"
+          },
+          "window_end": {
+            "name": "Window end"
+          },
+          "window_complete": {
+            "name": "Window complete"
+          }
+        }
+      },
+      "cheapest_24h": {
+        "name": "Cheapest time next 24 h",
+        "state_attributes": {
+          "price": {
+            "name": "Price"
+          },
+          "end": {
+            "name": "End"
+          },
+          "window_end": {
+            "name": "Window end"
+          },
+          "window_complete": {
+            "name": "Window complete"
+          }
+        }
       }
     }
   },
@@ -282,11 +369,51 @@
     "sources_deprecated": {
       "title": "Energy-Charts will shut down the solar and wind endpoint",
       "description": "The Energy-Charts API marks the endpoint for the solar and wind shares as deprecated. It keeps working for at least six months. Watch for an update of the integration."
+    },
+    "price_deprecated": {
+      "title": "Energy-Charts will shut down the price endpoint",
+      "description": "The Energy-Charts API marks the endpoint for the day-ahead prices as deprecated. It keeps working for at least six months. Watch for an update of the integration."
     }
   },
   "exceptions": {
     "update_failed": {
       "message": "Could not fetch the forecast: {error}"
+    },
+    "entry_not_found": {
+      "message": "No Energy-Charts Signal entry with the ID {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "{entry} is not loaded."
+    },
+    "invalid_duration": {
+      "message": "The duration has to be between 15 minutes and 24 hours."
+    },
+    "invalid_range": {
+      "message": "The time between start after and end before is shorter than the duration."
+    }
+  },
+  "services": {
+    "find_greenest_window": {
+      "name": "Find greenest window",
+      "description": "Finds the stretch of the given length with the highest average renewable share in the forecast.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Country",
+          "description": "The Energy-Charts Signal entry of the country."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long the appliance runs, from 15 minutes to 24 hours."
+        },
+        "start_after": {
+          "name": "Start after",
+          "description": "The window starts at this time or later. Default: now."
+        },
+        "end_before": {
+          "name": "End before",
+          "description": "The window ends at this time or earlier. Default: the end of the forecast."
+        }
+      }
     }
   }
 }

@@ -27,17 +27,22 @@
   "options": {
     "step": {
       "init": {
-        "title": "Codice postale",
+        "title": "Opzioni",
         "data": {
-          "postal_code": "Codice postale (facoltativo)"
+          "postal_code": "Codice postale (facoltativo)",
+          "window_duration": "Durata di funzionamento per la finestra più verde",
+          "price_zone": "Prezzo del giorno prima (zona di offerta)"
         },
         "data_description": {
-          "postal_code": "Energy-Charts non lo utilizza ancora. Lascia vuoto per rimuoverlo."
+          "postal_code": "Energy-Charts non lo utilizza ancora. Lascia vuoto per rimuoverlo.",
+          "window_duration": "Per un apparecchio che funziona per un tempo fisso, ad esempio una lavastoviglie per 2 ore. L'integrazione cerca nelle prossime 24 ore il tratto di questa durata con la quota rinnovabile media più alta. Il sensore «Finestra più verde» indica quando inizia, e «Nella finestra più verde» è attivo finché dura, ad esempio per avviare l'apparecchio con un'automazione. Quarti d'ora interi da 15 minuti a 12 ore.",
+          "price_zone": "Disattivato per impostazione predefinita. Aggiunge il prezzo spot del giorno prima della zona e i momenti più economici. È il prezzo all'ingrosso, senza tasse, oneri di rete o margine del fornitore, e la licenza dei prezzi dipende dalla zona."
         }
       }
     },
     "error": {
-      "invalid_postal_code": "Inserisci un codice postale da 2 a 10 lettere, cifre, spazi o trattini."
+      "invalid_postal_code": "Inserisci un codice postale da 2 a 10 lettere, cifre, spazi o trattini.",
+      "invalid_window_duration": "Inserisci quarti d'ora interi da 15 minuti a 12 ore."
     }
   },
   "selector": {
@@ -112,7 +117,19 @@
         "editor_show_share": "Mostra la quota rinnovabile",
         "editor_show_strip": "Mostra le prossime 12 ore come striscia",
         "editor_hours": "Ore mostrate",
-        "editor_max_phases": "Righe mostrate"
+        "editor_max_phases": "Righe mostrate",
+        "greenest_window": "Finestra di {duration} più verde: {time}",
+        "until": "fino alle {time}",
+        "editor_show_price": "Mostra il prezzo del giorno prima",
+        "price": "Prezzo",
+        "cheapest_at": "Più economico {time}",
+        "cheapest_24h": "Momento più economico prossime 24 h",
+        "no_price": "Attiva il prezzo del giorno prima in Configura sulla voce."
+      }
+    },
+    "price_zone": {
+      "options": {
+        "off": "Disattivato"
       }
     }
   },
@@ -134,6 +151,14 @@
           },
           "best_share_24h": {
             "name": "Quota migliore prossime 24 h"
+          }
+        }
+      },
+      "in_greenest_window": {
+        "name": "Nella finestra più verde",
+        "state_attributes": {
+          "until": {
+            "name": "Fino a"
           }
         }
       }
@@ -271,6 +296,68 @@
             "name": "Previsione"
           }
         }
+      },
+      "greenest_window": {
+        "name": "Finestra più verde",
+        "state_attributes": {
+          "end": {
+            "name": "Fine"
+          },
+          "share": {
+            "name": "Quota media"
+          },
+          "duration_minutes": {
+            "name": "Durata (minuti)"
+          }
+        }
+      },
+      "price": {
+        "name": "Prezzo del giorno prima",
+        "state_attributes": {
+          "forecast": {
+            "name": "Previsione"
+          },
+          "zone": {
+            "name": "Zona di offerta"
+          },
+          "license": {
+            "name": "Licenza"
+          }
+        }
+      },
+      "cheapest_today": {
+        "name": "Momento più economico oggi",
+        "state_attributes": {
+          "price": {
+            "name": "Prezzo"
+          },
+          "end": {
+            "name": "Fine"
+          },
+          "window_end": {
+            "name": "Fine della finestra"
+          },
+          "window_complete": {
+            "name": "Finestra completa"
+          }
+        }
+      },
+      "cheapest_24h": {
+        "name": "Momento più economico prossime 24 h",
+        "state_attributes": {
+          "price": {
+            "name": "Prezzo"
+          },
+          "end": {
+            "name": "Fine"
+          },
+          "window_end": {
+            "name": "Fine della finestra"
+          },
+          "window_complete": {
+            "name": "Finestra completa"
+          }
+        }
       }
     }
   },
@@ -282,11 +369,51 @@
     "sources_deprecated": {
       "title": "Energy-Charts disattiverà l'endpoint di solare ed eolico",
       "description": "L'API di Energy-Charts contrassegna come deprecato l'endpoint delle quote di solare ed eolico. Continuerà a funzionare per almeno sei mesi. Tieni d'occhio gli aggiornamenti dell'integrazione."
+    },
+    "price_deprecated": {
+      "title": "Energy-Charts disattiverà l'endpoint dei prezzi",
+      "description": "L'API di Energy-Charts segna l'endpoint dei prezzi del giorno prima come deprecato. Funzionerà ancora per almeno sei mesi. Tieni d'occhio un aggiornamento dell'integrazione."
     }
   },
   "exceptions": {
     "update_failed": {
       "message": "Impossibile recuperare la previsione: {error}"
+    },
+    "entry_not_found": {
+      "message": "Nessuna voce Energy-Charts Signal con l'ID {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "{entry} non è caricato."
+    },
+    "invalid_duration": {
+      "message": "La durata deve essere compresa tra 15 minuti e 24 ore."
+    },
+    "invalid_range": {
+      "message": "Il tempo tra «Inizio dopo» e «Fine prima» è più breve della durata."
+    }
+  },
+  "services": {
+    "find_greenest_window": {
+      "name": "Trova la finestra più verde",
+      "description": "Trova il tratto della durata indicata con la quota rinnovabile media più alta nella previsione.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Paese",
+          "description": "La voce Energy-Charts Signal del paese."
+        },
+        "duration": {
+          "name": "Durata",
+          "description": "Quanto dura il funzionamento dell'apparecchio, da 15 minuti a 24 ore."
+        },
+        "start_after": {
+          "name": "Inizio dopo",
+          "description": "La finestra inizia a quest'ora o più tardi. Predefinito: adesso."
+        },
+        "end_before": {
+          "name": "Fine prima",
+          "description": "La finestra finisce a quest'ora o prima. Predefinito: la fine della previsione."
+        }
+      }
     }
   }
 }

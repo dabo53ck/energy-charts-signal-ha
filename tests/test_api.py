@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from custom_components.energy_charts_signal.api import (
+    PRICE_URL,
     SIGNAL_URL,
     SOURCES_URL,
     EcsClient,
@@ -19,11 +20,12 @@ from custom_components.energy_charts_signal.api import (
     EcsError,
     EcsRateLimitError,
     EcsResponseError,
+    parse_price,
     parse_signal,
     parse_sources,
 )
 
-from .conftest import signal_answer, sources_answer
+from .conftest import price_answer, signal_answer, sources_answer
 from .ha_testing import AiohttpClientMocker
 
 # --- parse_signal ---------------------------------------------------------
@@ -208,7 +210,16 @@ async def test_client_sends_country_and_postal_code(
 
 
 @pytest.mark.parametrize(
-    ("header", "expected"), [("30", 30.0), ("-1", None), ("soon", None), (None, None)]
+    ("header", "expected"),
+    [
+        ("30", 30.0),
+        ("-1", None),
+        ("soon", None),
+        (None, None),
+        ("inf", None),
+        ("nan", None),
+        ("1e12", 3600.0),
+    ],
 )
 async def test_client_rate_limit(
     hass: HomeAssistant,
@@ -300,3 +311,90 @@ async def test_client_logs_requests_without_a_postal_code(
     await client.get_sources("at")
     assert caplog.text.count("(postal code sent: no)") == 2
     assert f"at: GET {SOURCES_URL} answered HTTP 200 in" in caplog.text
+
+
+# --- prices -----------------------------------------------------------------
+
+
+def test_parse_price_germany() -> None:
+    """Two days of quarter-hour prices with the licence of the zone."""
+    prices = parse_price(price_answer())
+    assert len(prices.intervals) == 192
+    first = prices.intervals[0]
+    assert first.start == datetime(2026, 12, 2, 23, 0, tzinfo=UTC)
+    assert first.end - first.start == timedelta(minutes=15)
+    assert prices.license is not None
+    assert "CC BY 4.0" in prices.license
+    assert prices.currency == "EUR"
+    assert prices.deprecated is False
+
+
+@pytest.mark.parametrize(
+    ("unit", "currency"),
+    [("UAH / MWh", "UAH"), ("EUR/MWh", "EUR"), (None, "EUR")],
+)
+def test_parse_price_reads_the_currency(unit: str | None, currency: str) -> None:
+    """The Ukrainian zones answer in UAH; no unit means the documented EUR."""
+    data = price_answer()
+    if unit is None:
+        del data["unit"]
+    else:
+        data["unit"] = unit
+    assert parse_price(data).currency == currency
+
+
+def test_parse_price_skips_bad_points() -> None:
+    """Points without a price or a time are left out; hourly zones work too."""
+    prices = parse_price(
+        {
+            "interval_minutes": 60,
+            "license": 5,
+            "deprecated": "true",
+            "data": [
+                {
+                    "timestamp": "2026-12-03T00:00:00+01:00",
+                    "values": {"day_ahead_price": 80},
+                },
+                {
+                    "timestamp": "2026-12-03T01:00:00+01:00",
+                    "values": {"day_ahead_price": None},
+                },
+                {"timestamp": "nonsense", "values": {"day_ahead_price": 70}},
+                {"timestamp": "2026-12-03T02:00:00+01:00"},
+                "junk",
+            ],
+        }
+    )
+    assert [item.price for item in prices.intervals] == [80.0]
+    assert prices.intervals[0].end - prices.intervals[0].start == timedelta(hours=1)
+    assert prices.license is None
+    assert prices.deprecated is True
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        [],
+        {"data": "x"},
+        {"data": [], "unit": "EUR / kWh"},
+        {"data": [], "unit": "euro"},
+        {"data": [], "unit": 5},
+    ],
+)
+def test_parse_price_rejects_other_shapes(data: Any) -> None:
+    """Anything but an object with a data list in a known unit is an error."""
+    with pytest.raises(EcsResponseError):
+        parse_price(data)
+
+
+async def test_client_asks_for_a_zone_and_two_days(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The price request names the bidding zone and both days."""
+    aioclient_mock.get(PRICE_URL, json=price_answer())
+    client = EcsClient(async_get_clientsession(hass))
+    prices = await client.get_price("DE-LU", "2026-12-03", "2026-12-04")
+    assert str(aioclient_mock.mock_calls[0][1]) == (
+        f"{PRICE_URL}?bzn=DE-LU&start=2026-12-03&end=2026-12-04"
+    )
+    assert prices.intervals

@@ -12,6 +12,12 @@
         "state": {
           "on": "mdi:clock-check"
         }
+      },
+      "in_greenest_window": {
+        "default": "mdi:timer-sand",
+        "state": {
+          "on": "mdi:washing-machine"
+        }
       }
     },
     "sensor": {
@@ -53,7 +59,24 @@
       },
       "other_share": {
         "default": "mdi:leaf-circle-outline"
+      },
+      "greenest_window": {
+        "default": "mdi:clock-time-four-outline"
+      },
+      "price": {
+        "default": "mdi:cash"
+      },
+      "cheapest_today": {
+        "default": "mdi:cash-clock"
+      },
+      "cheapest_24h": {
+        "default": "mdi:cash-clock"
       }
+    }
+  },
+  "services": {
+    "find_greenest_window": {
+      "service": "mdi:clock-check-outline"
     }
   }
 }

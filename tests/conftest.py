@@ -44,6 +44,12 @@ def sources_answer(country: str = COUNTRY) -> dict[str, Any]:
     return data
 
 
+def price_answer() -> dict[str, Any]:
+    """A fresh copy of the day-ahead prices of DE-LU (3 and 4 December)."""
+    data: dict[str, Any] = load_fixture("price_de.json")
+    return data
+
+
 def set_signals(data: dict[str, Any], signals: str) -> dict[str, Any]:
     """Set the signal codes of a signal answer from a pattern.
 

@@ -37,8 +37,14 @@ electricity is greenest.
   country, and the **other renewables** such as hydro and biomass. Separate
   onshore and offshore wind sensors exist but start disabled.
 - **Binary sensors** for automations: *Green now* and *Greenest now*.
-- **Dashboard cards and badges** that come with the integration: six cards
-  and two badges, from a tile to a chart of today and tomorrow.
+- **Greenest window** of a length you set, for appliances that run for
+  hours: a sensor with its start, a binary sensor that is on while it runs,
+  and an action for other lengths and time limits.
+- **Day-ahead price**, if you turn it on: the spot market price of your
+  bidding zone, and the cheapest time today and in the next 24 hours, also
+  in the dashboard cards.
+- **Dashboard cards and badges** that come with the integration: seven cards
+  and three badges, from a tile to a chart of today and tomorrow.
 - **No account or token needed.** One entry per country. 27 countries had
   current data at the last check.
 - Keeps the last forecast across restarts and short outages of the API.
@@ -87,17 +93,42 @@ request, so the values become local by themselves once Energy-Charts uses
 it. Change or remove it under **Configure** on the entry. The integration
 never writes it to the log and removes it from diagnostics.
 
+**Greenest window:** Under **Configure** on the entry, set how long your
+appliance runs, in whole quarter hours up to 12 hours (default 2 hours). The
+*Greenest window* sensors use that length.
+
+**Day-ahead price:** Off by default. Under **Configure** on the entry, pick
+the bidding zone. Denmark, Italy, Norway and Sweden have several zones, and
+Germany and Luxembourg share one. North Macedonia has no zone at
+Energy-Charts, so its entry does not offer the option. With a zone set, the
+entry gets three more sensors (see [Entities](#entities)).
+
+The price is the wholesale price of the day-ahead auction, without taxes,
+grid fees or the supplier's margin. Use it to compare hours; your bill adds
+those on top. The next day's prices come out around midday. The integration
+asks for the prices once an hour, and after midday with every update until
+the next day is there. After a failed request it waits for the next hour.
+Each request counts against the rate limit of the API, which is why the
+option is off by default.
+
+The licence of the prices depends on the zone. For AT, BE, CH, CZ, DE-LU,
+DK1, DK2, FR, HU, IT-North, NL, NO2, PL, SE4 and SI it is CC BY 4.0 from
+Bundesnetzagentur | SMARD.de. Data of all other zones is for private and
+internal use only. The *Day-ahead price* sensor shows the licence of your
+zone as an attribute.
+
 ## Dashboard cards
 
-The integration comes with six cards and two badges. Home Assistant loads
-them by itself, so you do not have to add a resource. Open **Edit dashboard → Add card** (or **Add
-badge**), search for *Energy-Charts Signal* and pick the country. After you
-install or update the integration, reload the page in the browser.
+The integration comes with seven cards and three badges. Home Assistant
+loads them by itself, so you do not have to add a resource. Open **Edit
+dashboard → Add card** (or **Add badge**), search for *Energy-Charts Signal*
+and pick the country. After you install or update the integration, reload
+the page in the browser.
 
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/card-bars-dark.png">
-  <img src="docs/images/card-bars-light.png" alt="Share bars card: the next 12 hours as bars in the colours of the traffic signal, with the greenest time marked" width="500">
+  <img src="docs/images/card-bars-light.png" alt="Share bars card: the next 12 hours as bars in the colours of the traffic signal, with the greenest time marked, the greenest window as a band and the day-ahead price as a line" width="500">
 </picture>
 </p>
 
@@ -125,6 +156,7 @@ them up on the device page before copying the examples below.
 | Greenest time today | timestamp | When the interval with the highest share still ahead today starts. |
 | Greenest time next 24 h | timestamp | The same for the next 24 hours, as far as the forecast reaches. |
 | Next green phase | timestamp | When the signal next turns green. While it is green, this is the phase after the current one. |
+| Greenest window | timestamp | Start of the stretch of the set length with the highest average share, starting within the next 24 hours. Once it has started it stays until its end. |
 | Solar share | % | Part of the consumption that solar power covers in the current interval. Not available for Norway. |
 | Wind share | % | The same for wind power, on land and at sea together. Not available for Czechia and Slovakia. |
 | Onshore wind share | % | Only the wind power on land. Not available for Czechia and Slovakia. Disabled by default. |
@@ -132,12 +164,22 @@ them up on the device page before copying the examples below.
 | Other renewable share | % | The rest of the renewable share: hydro, biomass and geothermal power. Not available for Czechia and Slovakia. |
 | Green now | on/off | On while the traffic signal is green. |
 | Greenest now | on/off | On when no interval of the next 24 hours has a higher share than the current one. |
+| In greenest window | on/off | On while the greenest window is running. |
+| Day-ahead price | EUR/kWh | Only with the price turned on. Day-ahead price of the current interval in your bidding zone. |
+| Cheapest time today | timestamp | Only with the price turned on. When the interval with the lowest price still ahead today starts. |
+| Cheapest time next 24 h | timestamp | The same for the next 24 hours, as far as the known prices reach. |
 | Forecast until | timestamp | Diagnostic: end of the forecast. Disabled by default. |
 
 Home Assistant shows the timestamp sensors as a time or as "in 3 hours". A
 sensor is *unknown* when it has nothing to show: *Next green phase* while
 the forecast has no green phase, and the *Greenest time* sensors and
 *Greenest now* in the last interval of the forecast.
+*Greenest window* and *In greenest window* are unknown while no window of
+the set length fits into the rest of the forecast.
+*Day-ahead price* is unavailable while no price covers the current
+interval, and the *Cheapest time* sensors are unknown while no price lies
+ahead. The price sensors do not need the signal: when Energy-Charts skips
+the next day of the signal or its endpoint fails, the prices still show.
 
 Attributes:
 
@@ -152,6 +194,12 @@ Attributes:
 | Greenest time … | `window_end` | Until when the sensor looked: midnight, or 24 hours after the start of the current quarter hour. |
 | Greenest time … | `window_complete` | `true` when the forecast covers that whole time. `false` when it ends earlier; a greener time can then still show up once the forecast grows. |
 | Next green phase | `end`, `duration_minutes` | End and length of the phase. |
+| Greenest window | `end`, `share`, `duration_minutes` | End of the window, its average share and its length. |
+| In greenest window | `until` | End of the running window. |
+| Day-ahead price | `forecast` | List of `{start, price}` from now to the last known price, in EUR/kWh. Not recorded. |
+| Day-ahead price | `zone`, `license` | The bidding zone and the licence of its prices as the API states it. `license` is not recorded. |
+| Cheapest time … | `price`, `end` | Price and end of that interval. |
+| Cheapest time … | `window_end`, `window_complete` | As for the *Greenest time* sensors. Until the next day's prices are out, *Cheapest time next 24 h* only covers the rest of today (`window_complete: false`). |
 | Solar, wind, other shares | `forecast` | List of `{start, share}`. Not recorded. |
 | Green now | `until` | End of the current green phase. |
 | Forecast until | `generated_at` | The same as for *Renewable share*. Not recorded. |
@@ -162,8 +210,10 @@ Times in attributes are in the time zone of Home Assistant.
 ### When the values change
 
 The integration fetches the signal every 15 minutes and the solar and wind
-shares with it. The entities move on to the next interval on the quarter hour
-without a new fetch. Countries with hourly data change on the hour.
+shares with it. The day-ahead price, if turned on, follows its own rhythm
+(see [Setup](#setup)). The entities move on to the next interval on the
+quarter hour without a new fetch. Countries with hourly data change on the
+hour.
 
 The forecast usually runs to midnight. Energy-Charts adds the next day at a
 different time for each country (see
@@ -196,6 +246,7 @@ Devices & services → Helpers → Create helper → Threshold**) on the
 | Run something at the best time of the day | *Greenest now* or *Greenest time today* |
 | Run something whenever the share is high enough for you | A **Threshold** helper on *Renewable share* |
 | Know whether the share is high for your country | *Traffic signal* or *Green now* |
+| Run an appliance that runs for hours in the greenest stretch | *In greenest window* |
 
 Do not build an automation on the traffic signal alone. In a week with
 little wind and sun it stays red for days, and an automation waiting for
@@ -220,6 +271,17 @@ instead. Use *Greenest now* for something that has to run today anyway, so
 it runs at the best time still ahead. As long as the forecast ends at
 midnight, *Greenest now* compares only with the rest of today. More in
 [Green now and Greenest now](docs/how-it-works.md#green-now-and-greenest-now).
+
+### Greenest time or greenest window?
+
+*Greenest time* names the single greenest interval of 15 minutes or an hour.
+An appliance that starts there and runs for two hours can run on into hours
+with a much lower share. *Greenest window* looks at the average over the
+whole run, so it often starts a bit earlier. Set its length to how long your
+appliance runs. Once the window has started it stays until its end, even if
+a newer forecast finds a better one later, so an automation that started the
+appliance does not see it jump. For other lengths or time limits, use the
+action [Find greenest window](#find-greenest-window).
 
 ### Solar and wind
 
@@ -250,6 +312,48 @@ Energy-Charts can add or change countries at any time.
 Slovenia and the countries without data are in the list, but setup refuses
 them until Energy-Charts sends data for the current time.
 
+## Actions
+
+### Find greenest window
+
+`energy_charts_signal.find_greenest_window` finds the stretch of a given
+length with the highest average share in the forecast and returns it, for a
+script or an automation with a response variable.
+
+| Field | Required | What it does |
+|---|---|---|
+| `config_entry_id` | yes | The entry of the country. |
+| `duration` | yes | How long the appliance runs, from 15 minutes to 24 hours, for example `"03:00:00"`. |
+| `start_after` | no | The window starts at this time or later. Default: now. |
+| `end_before` | no | The window ends at this time or earlier. Default: the end of the forecast. |
+
+The response has `start`, `end` and `share` of the window, all `null` when
+no window fits into the forecast, plus `duration_minutes` and
+`forecast_end`. In the action editor you pick the country; in YAML,
+`config_entry_id` is the ID of the entry, which is in the address of the
+entry's page.
+
+Find the greenest 4 hours to charge the car before 7:00 tomorrow and send
+them:
+
+```yaml
+actions:
+  - action: energy_charts_signal.find_greenest_window
+    data:
+      config_entry_id: 01JEXAMPLEENTRY00000000000
+      duration: "04:00:00"
+      end_before: "{{ today_at('07:00') + timedelta(days=1) }}"
+    response_variable: window
+  - condition: template
+    value_template: "{{ window.start is not none }}"
+  - action: notify.notify
+    data:
+      message: >
+        Charge the car from
+        {{ as_timestamp(window.start) | timestamp_custom('%H:%M') }}
+        ({{ window.share }} % renewable).
+```
+
 ## Examples
 
 The entity IDs are those of an English Home Assistant with the entry
@@ -278,6 +382,31 @@ actions:
   - action: input_boolean.turn_off
     target:
       entity_id: input_boolean.washing_machine_loaded
+```
+
+Start the dishwasher in the greenest window once it is loaded. Set the
+window length under **Configure** to how long the programme runs:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id:
+      - binary_sensor.energy_charts_germany_in_greenest_window
+      - input_boolean.dishwasher_loaded
+    to: "on"
+conditions:
+  - condition: state
+    entity_id:
+      - binary_sensor.energy_charts_germany_in_greenest_window
+      - input_boolean.dishwasher_loaded
+    state: "on"
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.dishwasher
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.dishwasher_loaded
 ```
 
 Start the dishwasher when the renewable share rises above 50 %:
@@ -317,10 +446,6 @@ actions:
 
 Planned, without a date:
 
-- **Greenest window for longer runs.** A dishwasher or washing machine runs
-  for two or three hours, while *Greenest time* names a single interval. The
-  plan is a sensor or action that finds the best window of a chosen length
-  in the next 24 hours.
 - **Hydro, biomass and geothermal one by one.** *Other renewable share*
   puts them together. Separate sensors, disabled by default, would help in
   countries like Norway or Austria, where hydro is most of the renewable
@@ -346,10 +471,17 @@ Ideas are welcome as a
 - **Log warning "Update failed, keeping the previous forecast":** a fetch
   failed, and the entities show the stored forecast while it covers the
   current interval. The log says "Updates work again" once fetches succeed.
+  With the day-ahead price on, the warning can end with "only the day-ahead
+  price covers the current interval": the signal entities are unavailable,
+  and the price sensors keep working.
 - **Solar or wind share unavailable or missing:** the separate fetch of
   these shares failed, their data ends before the current interval, or
   Energy-Charts has no such data for the country. The renewable share and
   the signal are unaffected.
+- **Day-ahead price unavailable, or the Cheapest time sensors unknown:** the
+  fetch of the prices failed and no stored price covers the current
+  interval, or no price lies ahead. **Download diagnostics** shows under
+  `prices` whether the last fetch failed and where the known prices end.
 - **Repair "Energy-Charts will shut down the … endpoint":** Energy-Charts
   marked an endpoint this integration uses as deprecated. It keeps working
   for at least six months. Watch for an update of the integration.
@@ -364,8 +496,9 @@ Ideas are welcome as a
   `custom_components.energy_charts_signal: debug` under `logger:` → `logs:`
   in `configuration.yaml`. The log shows each request with its HTTP status
   and duration, what the answer covered, and why values were kept or are
-  unavailable. Each line names the country. The postal code never appears,
-  only whether one was sent, so the log can be shared as it is.
+  unavailable. Each line names the country; a price request names its
+  bidding zone instead. The postal code never appears, only whether one was
+  sent, so the log can be shared as it is.
 
 ## Known limitations
 
@@ -382,6 +515,8 @@ Ideas are welcome as a
 - The API limits requests per IP address. With many entries behind one IP,
   it now and then refuses a fetch of the solar and wind shares; they keep
   their last values until the next fetch 15 minutes later.
+- Where grid fees change with the time of day, the cheapest hour on the
+  market is not always the cheapest hour on a dynamic tariff.
 
 ## Removal
 
@@ -398,4 +533,7 @@ Ideas are welcome as a
 
 The data: [Energy-Charts](https://www.energy-charts.info) by Fraunhofer ISE,
 licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
-attribution "energy-charts.info". Every entity carries this attribution.
+attribution "energy-charts.info". Every entity except the price sensors
+carries this attribution.
+The day-ahead prices have their own licence for each bidding zone (see
+[Setup](#setup)), and the price sensors name it in their attribution.

@@ -27,17 +27,22 @@
   "options": {
     "step": {
       "init": {
-        "title": "Postcode",
+        "title": "Opties",
         "data": {
-          "postal_code": "Postcode (optioneel)"
+          "postal_code": "Postcode (optioneel)",
+          "window_duration": "Looptijd voor het groenste tijdvenster",
+          "price_zone": "Day-aheadprijs (biedzone)"
         },
         "data_description": {
-          "postal_code": "Energy-Charts gebruikt de postcode nog niet. Laat het veld leeg om de postcode te verwijderen."
+          "postal_code": "Energy-Charts gebruikt de postcode nog niet. Laat het veld leeg om de postcode te verwijderen.",
+          "window_duration": "Voor een apparaat met een vaste looptijd, bijvoorbeeld een vaatwasser van 2 uur. De integratie zoekt in de komende 24 uur de periode van deze lengte met het hoogste gemiddelde aandeel hernieuwbaar. De sensor ‘Groenste tijdvenster’ toont wanneer die begint, en ‘In groenste tijdvenster’ staat aan zolang die loopt, bijvoorbeeld om het apparaat met een automatisering te starten. Hele kwartieren van 15 minuten tot 12 uur.",
+          "price_zone": "Standaard uit. Voegt de day-ahead-spotprijs van de biedzone en de goedkoopste momenten toe. Het is de groothandelsprijs zonder belastingen, netkosten of marge van de leverancier, en de licentie van de prijzen hangt af van de zone."
         }
       }
     },
     "error": {
-      "invalid_postal_code": "Voer een postcode in van 2 tot 10 letters, cijfers, spaties of koppeltekens."
+      "invalid_postal_code": "Voer een postcode in van 2 tot 10 letters, cijfers, spaties of koppeltekens.",
+      "invalid_window_duration": "Voer hele kwartieren in van 15 minuten tot 12 uur."
     }
   },
   "selector": {
@@ -112,7 +117,19 @@
         "editor_show_share": "Aandeel hernieuwbaar tonen",
         "editor_show_strip": "De komende 12 uur als strook tonen",
         "editor_hours": "Getoonde uren",
-        "editor_max_phases": "Getoonde regels"
+        "editor_max_phases": "Getoonde regels",
+        "greenest_window": "Groenste venster van {duration}: {time}",
+        "until": "tot {time}",
+        "editor_show_price": "Day-aheadprijs tonen",
+        "price": "Prijs",
+        "cheapest_at": "Goedkoopst {time}",
+        "cheapest_24h": "Goedkoopste moment komende 24 uur",
+        "no_price": "Zet de day-aheadprijs aan via Configureren bij de vermelding."
+      }
+    },
+    "price_zone": {
+      "options": {
+        "off": "Uit"
       }
     }
   },
@@ -134,6 +151,14 @@
           },
           "best_share_24h": {
             "name": "Beste aandeel komende 24 uur"
+          }
+        }
+      },
+      "in_greenest_window": {
+        "name": "In groenste tijdvenster",
+        "state_attributes": {
+          "until": {
+            "name": "Tot"
           }
         }
       }
@@ -271,6 +296,68 @@
             "name": "Prognose"
           }
         }
+      },
+      "greenest_window": {
+        "name": "Groenste tijdvenster",
+        "state_attributes": {
+          "end": {
+            "name": "Einde"
+          },
+          "share": {
+            "name": "Gemiddeld aandeel"
+          },
+          "duration_minutes": {
+            "name": "Lengte (minuten)"
+          }
+        }
+      },
+      "price": {
+        "name": "Day-aheadprijs",
+        "state_attributes": {
+          "forecast": {
+            "name": "Voorspelling"
+          },
+          "zone": {
+            "name": "Biedzone"
+          },
+          "license": {
+            "name": "Licentie"
+          }
+        }
+      },
+      "cheapest_today": {
+        "name": "Goedkoopste moment vandaag",
+        "state_attributes": {
+          "price": {
+            "name": "Prijs"
+          },
+          "end": {
+            "name": "Einde"
+          },
+          "window_end": {
+            "name": "Einde venster"
+          },
+          "window_complete": {
+            "name": "Venster volledig"
+          }
+        }
+      },
+      "cheapest_24h": {
+        "name": "Goedkoopste moment komende 24 uur",
+        "state_attributes": {
+          "price": {
+            "name": "Prijs"
+          },
+          "end": {
+            "name": "Einde"
+          },
+          "window_end": {
+            "name": "Einde venster"
+          },
+          "window_complete": {
+            "name": "Venster volledig"
+          }
+        }
       }
     }
   },
@@ -282,11 +369,51 @@
     "sources_deprecated": {
       "title": "Energy-Charts stopt met het eindpunt voor zon en wind",
       "description": "De API van Energy-Charts markeert het eindpunt voor de aandelen zon en wind als verouderd. Het blijft nog minstens zes maanden werken. Let op een update van de integratie."
+    },
+    "price_deprecated": {
+      "title": "Energy-Charts schakelt het prijs-endpoint uit",
+      "description": "De Energy-Charts-API markeert het endpoint voor de day-aheadprijzen als verouderd. Het werkt nog minstens zes maanden. Let op een update van de integratie."
     }
   },
   "exceptions": {
     "update_failed": {
       "message": "De prognose kon niet worden opgehaald: {error}"
+    },
+    "entry_not_found": {
+      "message": "Geen Energy-Charts Signal-item met de ID {entry_id}."
+    },
+    "entry_not_loaded": {
+      "message": "{entry} is niet geladen."
+    },
+    "invalid_duration": {
+      "message": "De duur moet tussen 15 minuten en 24 uur liggen."
+    },
+    "invalid_range": {
+      "message": "De tijd tussen 'Start na' en 'Einde voor' is korter dan de duur."
+    }
+  },
+  "services": {
+    "find_greenest_window": {
+      "name": "Groenste tijdvenster zoeken",
+      "description": "Zoekt de periode van de opgegeven lengte met het hoogste gemiddelde aandeel hernieuwbare energie in de voorspelling.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Land",
+          "description": "Het Energy-Charts Signal-item van het land."
+        },
+        "duration": {
+          "name": "Duur",
+          "description": "Hoe lang het apparaat draait, van 15 minuten tot 24 uur."
+        },
+        "start_after": {
+          "name": "Start na",
+          "description": "Het venster begint op dit tijdstip of later. Standaard: nu."
+        },
+        "end_before": {
+          "name": "Einde voor",
+          "description": "Het venster eindigt op dit tijdstip of eerder. Standaard: het einde van de voorspelling."
+        }
+      }
     }
   }
 }

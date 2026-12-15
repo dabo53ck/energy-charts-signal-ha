@@ -15,6 +15,9 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import translation
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    DurationSelector,
+    DurationSelectorConfig,
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -26,11 +29,17 @@ from .api import EcsClient, EcsConnectionError, EcsError
 from .const import (
     CONF_COUNTRY,
     CONF_POSTAL_CODE,
+    CONF_PRICE_ZONE,
+    CONF_WINDOW_DURATION,
     COUNTRIES,
     DOMAIN,
     HA_COUNTRY_ALIASES,
+    PRICE_ZONE_OFF,
+    PRICE_ZONE_PLACES,
+    PRICE_ZONES,
 )
 from .coordinator import EcsConfigEntry
+from .window import from_duration, option_duration, to_duration, valid_duration
 
 try:
     import probatio as vol
@@ -52,6 +61,10 @@ _COUNTRY_SELECTOR = SelectSelector(
     )
 )
 _TEXT = TextSelector()
+# Whole quarter hours: no field for days or seconds.
+_DURATION = DurationSelector(
+    DurationSelectorConfig(enable_day=False, enable_second=False)
+)
 
 
 def _default_country(hass: HomeAssistant) -> str | None:
@@ -156,26 +169,79 @@ class EcsConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
 
+def _zone_label(zone: str) -> str:
+    place = PRICE_ZONE_PLACES.get(zone)
+    return zone if place is None else f"{zone} ({place})"
+
+
+def _zone_selector(country: str) -> SelectSelector:
+    """Off, or one of the bidding zones of the country."""
+    options = [SelectOptionDict(value=PRICE_ZONE_OFF, label=PRICE_ZONE_OFF)]
+    options += [
+        SelectOptionDict(value=zone, label=_zone_label(zone))
+        for zone in PRICE_ZONES.get(country, ())
+    ]
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=options,
+            mode=SelectSelectorMode.DROPDOWN,
+            translation_key=CONF_PRICE_ZONE,
+        )
+    )
+
+
 class EcsOptionsFlow(OptionsFlowWithReload):
-    """Change or remove the postal code."""
+    """Change the postal code, the greenest window and the day-ahead price."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Ask for the postal code; an empty field removes it."""
+        """Ask for the postal code (empty removes it), window and price zone."""
+        country = str(self.config_entry.data[CONF_COUNTRY])
+        zones = PRICE_ZONES.get(country, ())
         errors: dict[str, str] = {}
         if user_input is not None:
             postal_code = _clean_postal_code(user_input)
-            if postal_code is None:
-                return self.async_create_entry(data={})
-            if _POSTAL_CODE_RE.match(postal_code):
-                return self.async_create_entry(data={CONF_POSTAL_CODE: postal_code})
-            errors[CONF_POSTAL_CODE] = "invalid_postal_code"
+            duration = to_duration(user_input.get(CONF_WINDOW_DURATION))
+            zone = user_input.get(CONF_PRICE_ZONE, PRICE_ZONE_OFF)
+            if postal_code is not None and not _POSTAL_CODE_RE.match(postal_code):
+                errors[CONF_POSTAL_CODE] = "invalid_postal_code"
+            if duration is None or not valid_duration(duration):
+                errors[CONF_WINDOW_DURATION] = "invalid_window_duration"
+            if not errors and duration is not None:
+                data: dict[str, Any] = {CONF_WINDOW_DURATION: from_duration(duration)}
+                if postal_code is not None:
+                    data[CONF_POSTAL_CODE] = postal_code
+                if zone in zones:
+                    data[CONF_PRICE_ZONE] = zone
+                return self.async_create_entry(data=data)
+        suggested = (
+            user_input
+            if user_input is not None
+            else {
+                **self.config_entry.options,
+                CONF_WINDOW_DURATION: from_duration(
+                    option_duration(self.config_entry.options)
+                ),
+                CONF_PRICE_ZONE: self.config_entry.options.get(
+                    CONF_PRICE_ZONE, PRICE_ZONE_OFF
+                ),
+            }
+        )
+        schema: dict[Any, Any] = {
+            vol.Optional(CONF_POSTAL_CODE): _TEXT,
+            vol.Required(CONF_WINDOW_DURATION): _DURATION,
+        }
+        # Only where Energy-Charts has a bidding zone for the country.
+        # Required with "off" as a choice, so the field has no clear button.
+        if zones:
+            schema[vol.Required(CONF_PRICE_ZONE, default=PRICE_ZONE_OFF)] = (
+                _zone_selector(country)
+            )
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema({vol.Optional(CONF_POSTAL_CODE): _TEXT}),
-                user_input if user_input is not None else self.config_entry.options,
+                vol.Schema(schema), suggested
             ),
             errors=errors,
         )
