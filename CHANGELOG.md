@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.0-rc.5] - 2026-12-15
+
+### Fixed
+
+- The licence line of the *Day-ahead price* card wraps instead of being
+  cut, so "CC BY 4.0" stays visible.
+
 ## [v0.3.0-rc.4] - 2026-12-14
 
 ### Changed
