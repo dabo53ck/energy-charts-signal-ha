@@ -16,26 +16,26 @@ to open the details of its sensor.
 
 ## Cards
 
-| Card | Default size | What it shows |
-|---|---|---|
-| *Signal tile* | 6 × 1 | Signal and share now, and when it turns green next. With *Show the next 12 hours as a strip* it gets a coloured strip (6 × 2). |
-| *Best time* | 6 × 2 | The greenest time ahead with its share and signal, and how long until then. |
-| *Share bars* | 12 × 4 | The next 12 or 24 hours as bars: the height is the share and the colour the signal. The greenest time is marked. |
-| *Phase list* | 12 × 4 | The coming green, yellow and red phases with their times and shares. |
-| *Today and tomorrow* | 12 × 7 | Today and tomorrow as bars, with the past part of today dimmed. Below them the next green phase, the greenest time and where the forecast ends. |
-| *Source mix* | 12 × 7 | Solar, wind and other renewables for the next 24 hours, with the renewable share as a line and the signal as a strip. |
-| *Day-ahead price* | 12 × 4 | The day-ahead price of the next 12 or 24 hours as bars: the height is the price and the colour the signal at that time, so green and cheap times show together. The cheapest time is marked, and the licence of the prices is named below the chart. |
+| Card | Default size | Smallest | What it shows |
+|---|---|---|---|
+| *Signal tile* | 6 × 1 | 6 × 1 | Signal and share now, and when it turns green next. With *Show the next 12 hours as a strip* it gets a coloured strip (6 × 2). |
+| *Best time* | 6 × 2 | 6 × 2 | The greenest time ahead with its share and signal, and how long until then. |
+| *Share bars* | 12 × 4 | 6 × 4 | The next 12 or 24 hours as bars: the height is the share and the colour the signal. The greenest time is marked. |
+| *Phase list* | 12 × 4 | 6 × 3 | The coming green, yellow and red phases with their times and shares. |
+| *Today and tomorrow* | 12 × 7 | 12 × 7 | Today and tomorrow as bars, with the past part of today dimmed. Below them the next green phase, the greenest time and where the forecast ends. |
+| *Source mix* | 12 × 7 | 9 × 6 | Solar, wind and other renewables for the next 24 hours, with the renewable share as a line and the signal as a strip. |
+| *Day-ahead price* | 12 × 4 | 6 × 3 | The day-ahead price of the next 12 or 24 hours as bars: the height is the price and the colour the signal at that time, so green and cheap times show together. The cheapest time is marked, and a card wide enough for it names the licence of the prices below the chart. |
 
 The sizes are columns × rows of a sections dashboard. You can resize most
-cards, but not below the size their content needs: Home Assistant keeps them
-at least that large, also when a smaller size is set. Where the forecast ends, the charts are hatched
-and say so. A small triangle marks the greenest time ahead; it is the same
-time as the one of the *Greenest time* sensors, so cards and automations
-agree.
+cards down to their smallest size, the size their content needs. Home
+Assistant keeps a card at least that large, even when a smaller size is set.
+Where the forecast ends, the charts are hatched and say so. A small triangle
+marks the greenest time ahead; it is the same time as the one of the
+*Greenest time* sensors, so cards and automations agree.
 
-When the *Greenest window* sensor has a window, the *Share bars* and *Today
-and tomorrow* charts show it as a light green band, and the *Phase list*
-names it below the phases.
+When the *Greenest window* sensor has a window, the *Share bars*, *Today and
+tomorrow* and *Day-ahead price* charts show it as a light green band, and
+the *Phase list* names it below the phases.
 
 With the day-ahead price turned on for the country (see
 [Setup](../README.md#setup)), other cards show it as well. *Share bars* and
@@ -43,9 +43,9 @@ With the day-ahead price turned on for the country (see
 scale, with a dot at the cheapest time, and name the price now and the
 cheapest time below the chart. When the *Signal tile* is wide enough, it
 puts the price now in its second line, and the *Best time* card adds the
-cheapest time to its bottom line. To leave the price out of a card, turn off its option *Show the
-day-ahead price*. While the price is off, the *Day-ahead price* card says
-where to turn it on.
+cheapest time to its bottom line. To leave the price out of a card, turn off
+its option *Show the day-ahead price*. While the price is off, the
+*Day-ahead price* card says where to turn it on.
 
 ### Signal tile
 
@@ -121,7 +121,7 @@ where to turn it on.
 | `device` | all | first country | The device of the country. |
 | `show_strip` | Signal tile | `false` | Adds the strip of the next 12 hours. |
 | `hours` | Share bars, Day-ahead price | `12`, `24` | Shows the next `12` or `24` hours. |
-| `max_phases` | Phase list | `4` | How many phases the list shows. |
+| `max_phases` | Phase list | `4` | How many phases the list shows at most, from 2 to 10. A card too low for them shows fewer. |
 | `show_price` | Signal tile, Best time, Share bars, Today and tomorrow | `true` | Shows the day-ahead price when it is turned on for the country. |
 | `show_name` | Signal badge, Best time badge, Price badge | `true`, `false`, `false` | Shows the country name. |
 | `show_share` | Signal badge | `true` | Shows the renewable share next to the signal. |

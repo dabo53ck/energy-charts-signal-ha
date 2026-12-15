@@ -119,10 +119,11 @@ zone as an attribute.
 
 ## Dashboard cards
 
-The integration comes with seven cards and three badges. Home Assistant loads
-them by itself, so you do not have to add a resource. Open **Edit dashboard → Add card** (or **Add
-badge**), search for *Energy-Charts Signal* and pick the country. After you
-install or update the integration, reload the page in the browser.
+The integration comes with seven cards and three badges. Home Assistant
+loads them by itself, so you do not have to add a resource. Open **Edit
+dashboard → Add card** (or **Add badge**), search for *Energy-Charts Signal*
+and pick the country. After you install or update the integration, reload
+the page in the browser.
 
 <p align="center">
 <picture>
@@ -532,6 +533,7 @@ Ideas are welcome as a
 
 The data: [Energy-Charts](https://www.energy-charts.info) by Fraunhofer ISE,
 licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
-attribution "energy-charts.info". Every entity carries this attribution.
+attribution "energy-charts.info". Every entity except the price sensors
+carries this attribution.
 The day-ahead prices have their own licence for each bidding zone (see
 [Setup](#setup)), and the price sensors name it in their attribution.
