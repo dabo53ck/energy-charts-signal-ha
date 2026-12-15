@@ -105,11 +105,6 @@ const toDate = (value) => {
 const HOUR = 3600 * 1000;
 const QUARTER = 15 * 60 * 1000;
 
-// The licence of the prices, with "CC BY 4.0" kept on one line when it wraps.
-function creditHtml(value) {
-  return esc(value).replace(/CC BY 4\.0/g, "CC\u00a0BY\u00a04.0");
-}
-
 // Keeps a time range ("09:45-16:45") and a share ("56 %") on one line when the text wraps.
 function keepTogether(value) {
   return String(value).replace(/(\d) %/g, "$1\u00a0%").replace(/(\d)-(\d)/g, "$1\u2060-\u2060$2");
@@ -1456,7 +1451,7 @@ class EcsTwoDayCard extends EcsElement {
     // The licence of the prices only where the card has room for it; the
     // price sensors carry it as well.
     const roomy = (this._size.width || 480) >= 480;
-    const credit = withPrice && roomy && country.price.credit ? `<div class="credit">${creditHtml(country.price.credit)}</div>` : "";
+    const credit = withPrice && roomy && country.price.credit ? `<div class="credit">${esc(country.price.credit)}</div>` : "";
     const inner = `${head}<div class="lane">${esc(text(hass, "today"))}</div>${todayChart}<div class="lane">${esc(text(hass, "tomorrow"))}</div>${tomorrowChart}${legend}${facts(hass, country)}<div class="credit">${esc(text(hass, "data_credit"))}</div>${credit}`;
     return this.card(country, "share", inner);
   }
@@ -1638,8 +1633,7 @@ const PRICE_CSS = `
   /* In narrow cards the price moves under the name. */
   .head { flex-wrap: wrap; row-gap: 0; }
   .now { font-size: 22px; font-weight: 500; color: var(--primary-text-color); white-space: nowrap; }
-  /* The licence wraps rather than being cut: "CC BY 4.0" has to stay. */
-  .credit { margin-top: 2px; flex: none; }
+  .credit { margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
 `;
 
 class EcsPriceCard extends EcsElement {
@@ -1686,7 +1680,7 @@ class EcsPriceCard extends EcsElement {
         }),
     };
     // The licence of the prices; narrow cards leave it to the more-info dialog.
-    const credit = price.credit && !narrow ? `<div class="credit">${creditHtml(price.credit)}</div>` : "";
+    const credit = price.credit && !narrow ? `<div class="credit">${esc(price.credit)}</div>` : "";
     return this.card(country, "price", `${head}${sub}<div class="slot" data-slot="chart" style="margin-top:8px;min-height:80px"></div>${credit}`, `${country.name}, ${text(hass, "price")} ${now}`);
   }
 }
