@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The word "Signal" in the logo is now green, like the house.
+
 ## [v0.3.0] - 2026-12-15
 
 ### Added
