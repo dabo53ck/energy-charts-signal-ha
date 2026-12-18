@@ -8,7 +8,7 @@
 # Energy-Charts Signal
 
 [![Release](https://img.shields.io/github/v/release/dabo53ck/energy-charts-signal-ha?label=release)](https://github.com/dabo53ck/energy-charts-signal-ha/releases)
-[![Marketplace (HACS)](https://img.shields.io/badge/Marketplace%20%28HACS%29-Custom-orange.svg)](https://www.home-assistant.io/integrations/marketplace/)
+[![Marketplace (HACS)](https://img.shields.io/badge/Marketplace%20%28HACS%29-Catalog-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![Validate](https://github.com/dabo53ck/energy-charts-signal-ha/actions/workflows/validate.yml/badge.svg)](https://github.com/dabo53ck/energy-charts-signal-ha/actions/workflows/validate.yml)
 [![Tests](https://github.com/dabo53ck/energy-charts-signal-ha/actions/workflows/tests.yml/badge.svg)](https://github.com/dabo53ck/energy-charts-signal-ha/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -64,9 +64,6 @@ electricity is greenest.
 1. Open the link above, or go to **Settings → Marketplace** and search for **Energy-Charts Signal**.
 2. Select **Install**. If Home Assistant asks for a restart, restart it, then
    continue with [Setup](#setup).
-
-If the search finds nothing, select **Add from link** in the upper-right
-corner of **Settings → Marketplace** and enter `dabo53ck/energy-charts-signal-ha`.
 
 On Home Assistant before 2026.11, the link opens the older Marketplace (HACS)
 from the sidebar: select **Download**, then restart Home Assistant.
