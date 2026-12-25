@@ -6,6 +6,7 @@ from datetime import timedelta
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -86,8 +87,14 @@ async def test_setup_retry_when_api_down(
     await hass.async_block_till_done()
 
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
-    # The setup message tells that Energy-Charts is down.
-    assert mock_config_entry.error_reason_translation_key == "server_error"
+    # The setup message tells that Energy-Charts is down. From 2026.9 on,
+    # Home Assistant also keeps the translation key, so the UI shows the
+    # message in the user's language; before, it shows the English text.
+    assert "Energy-Charts is not available at the moment" in str(
+        mock_config_entry.reason
+    )
+    if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 9):
+        assert mock_config_entry.error_reason_translation_key == "server_error"
 
 
 async def test_values_follow_the_quarter_hour_without_fetching(

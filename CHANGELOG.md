@@ -19,7 +19,8 @@ All notable changes to this project are documented here. The format follows
   connection errors, the reason shown for "Failed setup, will retry" and
   the log warning now say that the outage is at Energy-Charts, not in the
   integration, and that Home Assistant tries again by itself. Other errors
-  keep the old message.
+  keep the old message. Before Home Assistant 2026.9, the setup message is
+  always in English.
 - The word "Signal" in the logo is now green, like the house.
 
 ## [v0.3.0] - 2026-12-15
