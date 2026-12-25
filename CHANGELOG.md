@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.1-rc.1] - 2026-12-25
+
 ### Added
 
 - **API connection sensor.** A new diagnostic binary sensor per entry is
@@ -22,6 +24,8 @@ All notable changes to this project are documented here. The format follows
   keep the old message. Before Home Assistant 2026.9, the setup message is
   always in English.
 - The word "Signal" in the logo is now green, like the house.
+- Tests and CI: the tests install the habluetooth version that Home
+  Assistant pins, so a new habluetooth release no longer breaks them.
 
 ## [v0.3.0] - 2026-12-15
 
