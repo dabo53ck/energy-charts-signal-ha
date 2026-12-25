@@ -46,6 +46,7 @@ async def test_diagnostics_redacts_the_postal_code(
     }
     assert result["last_update_success"] is True
     assert result["using_previous_forecast"] is False
+    assert result["api_reachable"] is True
     forecast = result["forecast"]
     assert forecast["generated_at"] == signal_answer()["generated_at"]
     assert forecast["intervals"] == 96

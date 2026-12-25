@@ -166,6 +166,7 @@ them up on the device page before copying the examples below.
 | Cheapest time today | timestamp | Only with the price turned on. When the interval with the lowest price still ahead today starts. |
 | Cheapest time next 24 h | timestamp | The same for the next 24 hours, as far as the known prices reach. |
 | Forecast until | timestamp | Diagnostic: end of the forecast. Disabled by default. |
+| API connection | on/off | Diagnostic: off while Energy-Charts does not answer or answers with a server error (HTTP 5xx). It stays available when the other entities go unavailable. |
 
 Home Assistant shows the timestamp sensors as a time or as "in 3 hours". A
 sensor is *unknown* when it has nothing to show: *Next green phase* while
@@ -454,6 +455,17 @@ Ideas are welcome as a
 
 ## Troubleshooting
 
+- **"Failed setup, will retry" with "Energy-Charts is not available at the
+  moment (… HTTP 503)":** Energy-Charts has an outage. Its API answers every
+  request with a server error, for all countries and for every other tool
+  that uses it, so the integration cannot fix this. Home Assistant tries
+  again by itself and loads the entries once the API answers; you do not
+  need to restart Home Assistant or reinstall the integration. An entry
+  whose stored forecast still covers the current interval stays loaded and
+  shows *API connection* as off. "Energy-Charts does not answer" means no
+  answer came at all: first check that Home Assistant can reach the
+  internet. Energy-Charts has no status page. If an outage lasts longer
+  than a day, use the contact details on energy-charts.info.
 - **"Energy-Charts has no data for this country at the moment":** the API
   sends no data for it, or none for the current time. See the country table
   above; try again later.
@@ -467,7 +479,9 @@ Ideas are welcome as a
   longer. *Greenest now* and the *Greenest time* sensors still work.
 - **Log warning "Update failed, keeping the previous forecast":** a fetch
   failed, and the entities show the stored forecast while it covers the
-  current interval. The log says "Updates work again" once fetches succeed.
+  current interval. When Energy-Charts is down or does not answer, a note
+  in brackets at the end of the line says so. The log says "Updates work
+  again" once fetches succeed.
   With the day-ahead price on, the warning can end with "only the day-ahead
   price covers the current interval": the signal entities are unavailable,
   and the price sensors keep working.

@@ -63,6 +63,7 @@ async def test_setup_and_unload(
             "green_now",
             "greenest_now",
             "in_greenest_window",
+            "api_connection",
         )
     )
     assert all(entity.device_id == device.id for entity in entities)
@@ -85,6 +86,8 @@ async def test_setup_retry_when_api_down(
     await hass.async_block_till_done()
 
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+    # The setup message tells that Energy-Charts is down.
+    assert mock_config_entry.error_reason_translation_key == "server_error"
 
 
 async def test_values_follow_the_quarter_hour_without_fetching(

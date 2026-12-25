@@ -161,6 +161,9 @@
             "name": "Do"
           }
         }
+      },
+      "api_connection": {
+        "name": "Połączenie z API"
       }
     },
     "sensor": {
@@ -378,6 +381,12 @@
   "exceptions": {
     "update_failed": {
       "message": "Nie udało się pobrać prognozy: {error}"
+    },
+    "server_error": {
+      "message": "Serwis Energy-Charts jest obecnie niedostępny ({error}). To awaria po stronie Energy-Charts, a nie problem integracji. Home Assistant automatycznie spróbuje ponownie."
+    },
+    "unreachable": {
+      "message": "Serwis Energy-Charts nie odpowiada ({error}). Jeśli połączenie Home Assistant z internetem działa, to awaria po stronie Energy-Charts. Home Assistant automatycznie spróbuje ponownie."
     },
     "entry_not_found": {
       "message": "Brak wpisu Energy-Charts Signal o ID {entry_id}."

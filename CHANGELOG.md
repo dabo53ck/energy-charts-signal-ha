@@ -6,8 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **API connection sensor.** A new diagnostic binary sensor per entry is
+  off while Energy-Charts does not answer or answers with a server error
+  (HTTP 5xx). It stays available when the kept forecast is over and the
+  other entities go unavailable.
+
 ### Changed
 
+- **Clearer message when Energy-Charts is down.** On HTTP 5xx, timeouts and
+  connection errors, the reason shown for "Failed setup, will retry" and
+  the log warning now say that the outage is at Energy-Charts, not in the
+  integration, and that Home Assistant tries again by itself. Other errors
+  keep the old message.
 - The word "Signal" in the logo is now green, like the house.
 
 ## [v0.3.0] - 2026-12-15

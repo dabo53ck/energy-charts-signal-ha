@@ -311,6 +311,65 @@ async def test_failure_after_the_forecast_ends(
     }
 
 
+@pytest.mark.parametrize(
+    ("kwargs", "key", "error"),
+    [
+        ({"status": 503}, "server_error", f"GET {SIGNAL_URL} answered HTTP 503"),
+        ({"exc": TimeoutError()}, "unreachable", f"GET {SIGNAL_URL} timed out"),
+        ({"status": 404}, "update_failed", f"GET {SIGNAL_URL} answered HTTP 404"),
+    ],
+)
+async def test_failure_message_names_an_outage(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    kwargs: dict[str, Any],
+    key: str,
+    error: str,
+) -> None:
+    """When Energy-Charts is down, the message says so; other errors do not."""
+    await setup_entry(hass, mock_config_entry)
+    mock_api.clear_requests()
+    mock_api.get(SIGNAL_URL, **kwargs)
+    frozen.move_to(datetime(2026, 12, 4, 0, 0, tzinfo=UTC))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    exc = mock_config_entry.runtime_data.coordinator.last_exception
+    assert isinstance(exc, UpdateFailed)
+    assert exc.translation_key == key
+    assert exc.translation_placeholders == {"error": error}
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "hint"),
+    [
+        ({"status": 503}, "an outage at Energy-Charts"),
+        ({"exc": TimeoutError()}, "internet connection"),
+    ],
+)
+async def test_kept_forecast_warning_names_an_outage(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+    kwargs: dict[str, Any],
+    hint: str,
+) -> None:
+    """The warning about the kept forecast tells where the problem likely is."""
+    await setup_entry(hass, mock_config_entry)
+    mock_api.clear_requests()
+    mock_api.get(SIGNAL_URL, **kwargs)
+    await _next_update(hass, frozen)
+    (line,) = [
+        record.getMessage()
+        for record in caplog.records
+        if "keeping the previous forecast" in record.getMessage()
+    ]
+    assert hint in line
+
+
 async def test_sources_failure_keeps_the_signal(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,

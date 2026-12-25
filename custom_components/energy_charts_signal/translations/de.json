@@ -161,6 +161,9 @@
             "name": "Bis"
           }
         }
+      },
+      "api_connection": {
+        "name": "API-Verbindung"
       }
     },
     "sensor": {
@@ -378,6 +381,12 @@
   "exceptions": {
     "update_failed": {
       "message": "Die Prognose konnte nicht abgerufen werden: {error}"
+    },
+    "server_error": {
+      "message": "Energy-Charts ist gerade nicht erreichbar ({error}). Die Störung liegt bei Energy-Charts, nicht an der Integration. Home Assistant versucht es von selbst weiter."
+    },
+    "unreachable": {
+      "message": "Energy-Charts antwortet nicht ({error}). Funktioniert die Internetverbindung von Home Assistant, liegt die Störung bei Energy-Charts. Home Assistant versucht es von selbst weiter."
     },
     "entry_not_found": {
       "message": "Kein Energy-Charts-Signal-Eintrag mit der ID {entry_id}."

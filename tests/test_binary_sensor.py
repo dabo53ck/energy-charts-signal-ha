@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import (
+    STATE_OFF,
+    STATE_ON,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+    EntityCategory,
+)
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
-from custom_components.energy_charts_signal.api import parse_signal
+from custom_components.energy_charts_signal.api import SIGNAL_URL, parse_signal
 
 from .conftest import (
     NOW,
@@ -20,7 +27,7 @@ from .conftest import (
     setup_entry,
     signal_answer,
 )
-from .ha_testing import AiohttpClientMocker, MockConfigEntry
+from .ha_testing import AiohttpClientMocker, MockConfigEntry, async_fire_time_changed
 
 
 def _state(hass: HomeAssistant, key: str, country: str = "de") -> str:
@@ -98,3 +105,59 @@ async def test_greenest_now_in_the_last_interval(
     mock_config_entry.runtime_data.coordinator.async_update_listeners()
     await hass.async_block_till_done()
     assert _state(hass, "greenest_now") == STATE_UNAVAILABLE
+
+
+async def _update_at(
+    hass: HomeAssistant, frozen: FrozenDateTimeFactory, when: datetime
+) -> None:
+    frozen.move_to(when)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+async def test_api_connection(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """Off while Energy-Charts does not answer, also once the forecast is over."""
+    await setup_entry(hass, mock_config_entry)
+    entry = er.async_get(hass).async_get(
+        entity_id(hass, "binary_sensor", "api_connection")
+    )
+    assert entry is not None
+    assert entry.entity_category is EntityCategory.DIAGNOSTIC
+    assert entry.disabled_by is None
+    assert _attrs(hass, "api_connection")["device_class"] == "connectivity"
+    assert _state(hass, "api_connection") == STATE_ON
+
+    mock_api.clear_requests()
+    mock_api.get(SIGNAL_URL, status=503)
+    await _update_at(hass, frozen, NOW + timedelta(minutes=15))
+    assert _state(hass, "api_connection") == STATE_OFF
+    assert _state(hass, "green_now") != STATE_UNAVAILABLE
+
+    # The kept forecast is over: the other entities go, this one stays.
+    await _update_at(hass, frozen, datetime(2026, 12, 4, 0, 0, tzinfo=UTC))
+    assert _state(hass, "green_now") == STATE_UNAVAILABLE
+    assert _state(hass, "api_connection") == STATE_OFF
+
+    # Energy-Charts answers again, even if only with the old forecast.
+    mock_country(mock_api)
+    await _update_at(hass, frozen, datetime(2026, 12, 4, 0, 15, tzinfo=UTC))
+    assert _state(hass, "api_connection") == STATE_ON
+
+
+async def test_api_connection_on_for_other_errors(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+) -> None:
+    """An HTTP error such as 404 is an answer: the API is reachable."""
+    await setup_entry(hass, mock_config_entry)
+    mock_api.clear_requests()
+    mock_api.get(SIGNAL_URL, status=404)
+    await _update_at(hass, frozen, NOW + timedelta(minutes=15))
+    assert _state(hass, "api_connection") == STATE_ON
