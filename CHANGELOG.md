@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [v0.3.1-rc.2] - 2026-12-26
+
 ### Changed
 
 - **Action needed:** the integration now requires Home Assistant 2026.12 or
