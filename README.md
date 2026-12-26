@@ -52,7 +52,7 @@ electricity is greenest.
 
 ## Requirements
 
-- Home Assistant 2026.3.0 or newer.
+- Home Assistant 2026.12.0 or newer.
 - Internet access to `api.energy-charts.info`.
 
 ## Installation
@@ -64,9 +64,6 @@ electricity is greenest.
 1. Open the link above, or go to **Settings → Marketplace** and search for **Energy-Charts Signal**.
 2. Select **Install**. If Home Assistant asks for a restart, restart it, then
    continue with [Setup](#setup).
-
-On Home Assistant before 2026.11, the link opens the older Marketplace (HACS)
-from the sidebar: select **Download**, then restart Home Assistant.
 
 ### Manual
 
@@ -472,19 +469,23 @@ Ideas are welcome as a
 - **Entities unavailable:** Home Assistant could not reach the API for
   longer than the stored forecast lasts, or the forecast does not cover the
   current interval (some countries end early), or Energy-Charts skipped the
-  next day (see [Known limitations](#known-limitations)). Check the log for
-  `energy_charts_signal`.
+  next day (see [Known limitations](#known-limitations)). If *API
+  connection* is off, Energy-Charts has an outage or does not answer.
+  Otherwise turn on debug logging (see below): the log then says why the
+  values are missing.
 - **Next green phase is unknown, Green now never turns on:** the forecast
   has no green phase. The signal can stay red or yellow for a whole day or
   longer. *Greenest now* and the *Greenest time* sensors still work.
-- **Log warning "Update failed, keeping the previous forecast":** a fetch
+- **Log line "Update failed, keeping the previous forecast":** a fetch
   failed, and the entities show the stored forecast while it covers the
-  current interval. When Energy-Charts is down or does not answer, a note
-  in brackets at the end of the line says so. The log says "Updates work
-  again" once fetches succeed.
-  With the day-ahead price on, the warning can end with "only the day-ahead
-  price covers the current interval": the signal entities are unavailable,
-  and the price sensors keep working.
+  current interval. With the day-ahead price on, the line can say "only the
+  day-ahead price covers the current interval" instead: the signal entities
+  are unavailable, and the price sensors keep working.
+  The line is a warning. When Energy-Charts is down or does not answer, it
+  is only logged at info level, which Home Assistant hides by default. A
+  note in brackets at the end then names the outage, and *API connection*
+  is off. Once fetches succeed, "Updates work again" follows, also at info
+  level.
 - **Solar or wind share unavailable or missing:** the separate fetch of
   these shares failed, their data ends before the current interval, or
   Energy-Charts has no such data for the country. The renewable share and
@@ -498,8 +499,7 @@ Ideas are welcome as a
   for at least six months. Watch for an update of the integration.
 - **A card is missing in the card picker, or a card says "Custom element
   doesn't exist":** reload the page in the browser after installing or
-  updating the integration; on Home Assistant 2026.3 it can take two
-  reloads. For Google Cast, see
+  updating the integration. For Google Cast, see
   [Dashboard cards](docs/dashboard-cards.md#google-cast).
 - **Diagnostics:** the integration entry offers **Download diagnostics**.
   The integration removes the postal code from the file.

@@ -14,6 +14,10 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.update_coordinator import UpdateFailed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.components.diagnostics import get_diagnostics_for_config_entry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.energy_charts_signal.api import (
     PRICE_URL,
@@ -37,13 +41,6 @@ from .conftest import (
     price_answer,
     setup_entry,
     signal_answer,
-)
-from .ha_testing import (
-    AiohttpClientMocker,
-    ClientSessionGenerator,
-    MockConfigEntry,
-    async_fire_time_changed,
-    get_diagnostics_for_config_entry,
 )
 
 ZONE = {CONF_PRICE_ZONE: "DE-LU"}

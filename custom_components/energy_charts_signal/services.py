@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+import probatio as vol
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import (
     HomeAssistant,
@@ -20,11 +21,6 @@ from .const import DOMAIN, SERVICE_FIND_GREENEST_WINDOW, WINDOW_STEP
 from .coordinator import EcsConfigEntry
 from .entity import local_iso
 from .window import best_window
-
-try:
-    import probatio as vol
-except ImportError:  # pragma: no cover - Home Assistant before 2026.9
-    import voluptuous as vol  # type: ignore[no-redef]
 
 ATTR_CONFIG_ENTRY_ID = "config_entry_id"
 ATTR_DURATION = "duration"

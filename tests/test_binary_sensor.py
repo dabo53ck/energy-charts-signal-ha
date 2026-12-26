@@ -14,6 +14,8 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.energy_charts_signal.api import SIGNAL_URL, parse_signal
 
@@ -27,7 +29,6 @@ from .conftest import (
     setup_entry,
     signal_answer,
 )
-from .ha_testing import AiohttpClientMocker, MockConfigEntry, async_fire_time_changed
 
 
 def _state(hass: HomeAssistant, key: str, country: str = "de") -> str:

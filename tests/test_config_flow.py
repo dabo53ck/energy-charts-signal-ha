@@ -10,6 +10,8 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.energy_charts_signal.api import SIGNAL_URL
 from custom_components.energy_charts_signal.const import (
@@ -20,7 +22,6 @@ from custom_components.energy_charts_signal.const import (
 )
 
 from .conftest import calls, mock_country, setup_entry, signal_answer
-from .ha_testing import AiohttpClientMocker, MockConfigEntry
 
 
 async def _start(hass: HomeAssistant) -> dict[str, Any]:

@@ -7,11 +7,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.energy_charts_signal import frontend
 
 from .conftest import make_entry, setup_entry
-from .ha_testing import AiohttpClientMocker, MockConfigEntry
 
 
 async def test_cards_are_served_and_loaded_once(

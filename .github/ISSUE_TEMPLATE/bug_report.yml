@@ -39,7 +39,7 @@ body:
     id: ha_version
     attributes:
       label: Home Assistant version
-      description: Settings → About, e.g. `2026.11.2`.
+      description: Settings → About, e.g. `2026.12.1`.
     validations:
       required: true
   - type: input

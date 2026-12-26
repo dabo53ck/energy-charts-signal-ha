@@ -1,8 +1,9 @@
 # Local dev only. CI installs its own pins per matrix entry (tests.yml),
 # including the minimum from hacs.json. Home Assistant's own test package
 # pins the matching Home Assistant version; the lower bound keeps pip away
-# from unrelated releases from 2020.
-pytest-homeassistant>=2026.11.3
+# from unrelated releases from 2020. The bluetooth extra pins habluetooth:
+# the test package patches it in every test and breaks with a newer one.
+pytest-homeassistant[bluetooth]>=2026.12.0
 pytest-cov>=7.1.0
 # Linters, as in validate.yml
 ruff

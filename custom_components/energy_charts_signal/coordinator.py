@@ -12,7 +12,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 from homeassistant.util import dt as dt_util
 
 from .api import (
@@ -334,7 +338,7 @@ type EcsConfigEntry = ConfigEntry[EcsRuntimeData]
 
 
 def _outage_hint(err: EcsError) -> str:
-    """Where the problem likely is, for the warning about a failed update."""
+    """Where the problem likely is, for the log line about a failed update."""
     if isinstance(err, EcsServerError):
         return " (an outage at Energy-Charts, not a problem of the integration)"
     if isinstance(err, EcsUnavailableError):
@@ -363,6 +367,9 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
         )
         self._client = client
         self._failing = False
+        # Whether the current failure was logged as a warning or an error; an
+        # outage is only logged at info level.
+        self._warned = False
         # Whether the last signal request got an answer; None before the first.
         self._api_reachable: bool | None = None
         self._store: Store[dict[str, Any]] = Store(
@@ -522,6 +529,7 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
         if self._failing:
             _LOGGER.info("%s: Updates work again", self.country)
             self._failing = False
+        self._warned = False
         sources, sources_failed = await self._async_update_sources(old, now)
         price = await self._async_update_prices(old, now)
         data = CountryData(
@@ -681,24 +689,24 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
             price_license=price.license,
             prices_failed=price.failed,
         )
+        # Energy-Charts being unreachable is expected now and then.
+        outage = isinstance(err, EcsUnavailableError)
         if kept.interval_at(now) is not None or kept.price_at(now) is not None:
-            if self._failing:
+            if self._failing and (outage or self._warned):
                 _LOGGER.debug("%s: Update still failing: %s", self.country, err)
-            elif kept.interval_at(now) is not None:
-                _LOGGER.warning(
-                    "%s: Update failed, keeping the previous forecast: %s%s",
-                    self.country,
-                    err,
-                    _outage_hint(err),
-                )
             else:
-                _LOGGER.warning(
-                    "%s: Update failed, only the day-ahead price covers the "
-                    "current interval: %s%s",
+                _LOGGER.log(
+                    logging.INFO if outage else logging.WARNING,
+                    "%s: Update failed, %s: %s%s",
                     self.country,
+                    "keeping the previous forecast"
+                    if kept.interval_at(now) is not None
+                    else "only the day-ahead price covers the current interval",
                     err,
                     _outage_hint(err),
                 )
+                if not outage:
+                    self._warned = True
             self._failing = True
             if kept != old:
                 self._store.async_delay_save(
@@ -712,7 +720,14 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
             key = "unreachable"
         else:
             key = "update_failed"
-        raise UpdateFailed(
+        # Home Assistant logs only the first failure in a row: this one stays
+        # unseen when it follows an outage, which is logged at info level.
+        if not outage:
+            if not self.last_update_success and not self._warned:
+                _LOGGER.warning("%s: Update failed: %s", self.country, err)
+            self._warned = True
+        failed = UpdateFailedUnreachable if outage else UpdateFailed
+        raise failed(
             translation_domain=DOMAIN,
             translation_key=key,
             translation_placeholders={"error": str(err)},

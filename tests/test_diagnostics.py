@@ -7,6 +7,10 @@ from datetime import UTC, datetime
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.components.diagnostics import get_diagnostics_for_config_entry
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant.typing import ClientSessionGenerator
 
 from custom_components.energy_charts_signal.const import CONF_POSTAL_CODE
 from custom_components.energy_charts_signal.diagnostics import (
@@ -14,12 +18,6 @@ from custom_components.energy_charts_signal.diagnostics import (
 )
 
 from .conftest import mock_country, setup_entry, signal_answer
-from .ha_testing import (
-    AiohttpClientMocker,
-    ClientSessionGenerator,
-    MockConfigEntry,
-    get_diagnostics_for_config_entry,
-)
 
 
 async def test_diagnostics_redacts_the_postal_code(

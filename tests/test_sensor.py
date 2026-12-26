@@ -12,6 +12,8 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.energy_charts_signal.api import (
     SourceInterval,
@@ -38,7 +40,6 @@ from .conftest import (
     signal_answer,
     sources_answer,
 )
-from .ha_testing import AiohttpClientMocker, MockConfigEntry, async_fire_time_changed
 
 
 def _state(hass: HomeAssistant, key: str, country: str = "de") -> str:

@@ -13,7 +13,12 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.energy_charts_signal.api import (
     SIGNAL_URL,
@@ -39,7 +44,6 @@ from .conftest import (
     signal_answer,
     sources_answer,
 )
-from .ha_testing import AiohttpClientMocker, MockConfigEntry, async_fire_time_changed
 
 # --- merge_signal ---------------------------------------------------------
 
@@ -127,7 +131,7 @@ async def test_update_failure_keeps_the_forecast(
     mock_config_entry: MockConfigEntry,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """While the API is down the kept forecast is shown; warned about once."""
+    """While the API is down the kept forecast is shown; logged once."""
     await setup_entry(hass, mock_config_entry)
     share = entity_id(hass, "sensor", "share")
 
@@ -183,21 +187,21 @@ async def test_debug_log_tells_what_was_fetched_without_the_postal_code(
     assert "de: Solar and wind shares: 96 intervals up to" in log
     assert "de: The forecast now covers 2026-12-02T23:00:00+00:00 to" in log
 
-    # An outage, a rate limit while the forecast lasts, and the recovery.
-    mock_api.clear_requests()
-    mock_api.get(SIGNAL_URL, exc=TimeoutError())
-    await _next_update(hass, frozen)
+    # A rate limit, an outage while the forecast lasts, and the recovery.
     mock_api.clear_requests()
     mock_api.get(SIGNAL_URL, status=429, headers={"Retry-After": "30"})
+    await _next_update(hass, frozen)
+    mock_api.clear_requests()
+    mock_api.get(SIGNAL_URL, exc=TimeoutError())
     await _next_update(hass, frozen)
     mock_country(mock_api, sources_status=500)
     await _next_update(hass, frozen)
     log = _own_log(caplog)
-    assert "de: Update failed, keeping the previous forecast" in log
     assert (
-        f"de: Update still failing: GET {SIGNAL_URL} answered HTTP 429 "
-        "(retry after 30.0)"
+        "de: Update failed, keeping the previous forecast: "
+        f"GET {SIGNAL_URL} answered HTTP 429 (retry after 30.0)"
     ) in log
+    assert f"de: Update still failing: GET {SIGNAL_URL} timed out" in log
     assert "de: Updates work again" in log
     assert "de: Could not fetch the solar and wind shares" in log
     assert "10117" not in log
@@ -312,11 +316,16 @@ async def test_failure_after_the_forecast_ends(
 
 
 @pytest.mark.parametrize(
-    ("kwargs", "key", "error"),
+    ("kwargs", "key", "error", "outage"),
     [
-        ({"status": 503}, "server_error", f"GET {SIGNAL_URL} answered HTTP 503"),
-        ({"exc": TimeoutError()}, "unreachable", f"GET {SIGNAL_URL} timed out"),
-        ({"status": 404}, "update_failed", f"GET {SIGNAL_URL} answered HTTP 404"),
+        ({"status": 503}, "server_error", f"GET {SIGNAL_URL} answered HTTP 503", True),
+        ({"exc": TimeoutError()}, "unreachable", f"GET {SIGNAL_URL} timed out", True),
+        (
+            {"status": 404},
+            "update_failed",
+            f"GET {SIGNAL_URL} answered HTTP 404",
+            False,
+        ),
     ],
 )
 async def test_failure_message_names_an_outage(
@@ -324,11 +333,16 @@ async def test_failure_message_names_an_outage(
     frozen: FrozenDateTimeFactory,
     mock_api: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
     kwargs: dict[str, Any],
     key: str,
     error: str,
+    outage: bool,
 ) -> None:
-    """When Energy-Charts is down, the message says so; other errors do not."""
+    """When Energy-Charts is down, the message says so; other errors do not.
+
+    Home Assistant logs an outage at info level and other errors as errors.
+    """
     await setup_entry(hass, mock_config_entry)
     mock_api.clear_requests()
     mock_api.get(SIGNAL_URL, **kwargs)
@@ -337,37 +351,116 @@ async def test_failure_message_names_an_outage(
     await hass.async_block_till_done()
     exc = mock_config_entry.runtime_data.coordinator.last_exception
     assert isinstance(exc, UpdateFailed)
+    assert isinstance(exc, UpdateFailedUnreachable) is outage
     assert exc.translation_key == key
     assert exc.translation_placeholders == {"error": error}
+    (record,) = [
+        record
+        for record in caplog.records
+        if record.name.endswith("energy_charts_signal.coordinator")
+        and str(exc) in record.getMessage()
+    ]
+    assert record.levelno == (logging.INFO if outage else logging.ERROR)
 
 
 @pytest.mark.parametrize(
-    ("kwargs", "hint"),
+    ("kwargs", "level", "hint"),
     [
-        ({"status": 503}, "an outage at Energy-Charts"),
-        ({"exc": TimeoutError()}, "internet connection"),
+        ({"status": 503}, logging.INFO, "an outage at Energy-Charts"),
+        ({"exc": TimeoutError()}, logging.INFO, "internet connection"),
+        ({"status": 404}, logging.WARNING, "answered HTTP 404"),
+        ({"status": 429}, logging.WARNING, "answered HTTP 429"),
     ],
 )
-async def test_kept_forecast_warning_names_an_outage(
+async def test_kept_forecast_log_names_an_outage(
     hass: HomeAssistant,
     frozen: FrozenDateTimeFactory,
     mock_api: AiohttpClientMocker,
     mock_config_entry: MockConfigEntry,
     caplog: pytest.LogCaptureFixture,
     kwargs: dict[str, Any],
+    level: int,
     hint: str,
 ) -> None:
-    """The warning about the kept forecast tells where the problem likely is."""
+    """An outage is logged at info level and named; other errors are warnings."""
     await setup_entry(hass, mock_config_entry)
     mock_api.clear_requests()
     mock_api.get(SIGNAL_URL, **kwargs)
     await _next_update(hass, frozen)
-    (line,) = [
-        record.getMessage()
+    (record,) = [
+        record
         for record in caplog.records
         if "keeping the previous forecast" in record.getMessage()
     ]
-    assert hint in line
+    assert record.levelno == level
+    assert hint in record.getMessage()
+
+
+async def test_other_error_during_an_outage_is_warned_about(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The info line about an outage does not swallow a later real problem."""
+    await setup_entry(hass, mock_config_entry)
+    for status in (503, 503, 404, 404, 503):
+        mock_api.clear_requests()
+        mock_api.get(SIGNAL_URL, status=status)
+        await _next_update(hass, frozen)
+    assert [
+        (record.levelno, record.getMessage().split("HTTP ")[1][:3])
+        for record in caplog.records
+        if "keeping the previous forecast" in record.getMessage()
+    ] == [(logging.INFO, "503"), (logging.WARNING, "404")]
+
+
+@pytest.mark.parametrize(
+    ("statuses", "expected"),
+    [
+        (
+            (503, 503, 404, 404, 503, 404),
+            [(logging.INFO, "503"), (logging.WARNING, "404")],
+        ),
+        ((404, 503, 404), [(logging.ERROR, "404")]),
+        (
+            (503, 404, 200, 503, 404),
+            [
+                (logging.INFO, "503"),
+                (logging.WARNING, "404"),
+                (logging.INFO, "503"),
+                (logging.WARNING, "404"),
+            ],
+        ),
+    ],
+)
+async def test_other_error_after_the_forecast_ends_is_warned_about(
+    hass: HomeAssistant,
+    frozen: FrozenDateTimeFactory,
+    mock_api: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+    statuses: tuple[int, ...],
+    expected: list[tuple[int, str]],
+) -> None:
+    """Home Assistant logs only the first failure in a row, here the outage.
+
+    The integration has to warn about the other error itself, but only once.
+    """
+    await setup_entry(hass, mock_config_entry)
+    frozen.move_to(datetime(2026, 12, 4, 0, 0, tzinfo=UTC))
+    for status in statuses:
+        mock_country(mock_api)
+        if status != 200:
+            mock_api.clear_requests()
+            mock_api.get(SIGNAL_URL, status=status)
+        await _next_update(hass, frozen)
+    assert [
+        (record.levelno, record.getMessage().split("answered HTTP ")[1][:3])
+        for record in caplog.records
+        if record.levelno >= logging.INFO and "answered HTTP" in record.getMessage()
+    ] == expected
 
 
 async def test_sources_failure_keeps_the_signal(

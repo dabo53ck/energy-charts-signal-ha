@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Action needed:** the integration now requires Home Assistant 2026.12 or
+  newer. Update Home Assistant before you install this version.
+- **An outage of Energy-Charts is no longer logged as a warning or error.**
+  HTTP 5xx, timeouts and connection errors are now logged at info level,
+  which Home Assistant hides by default. *API connection* still shows the
+  outage. Other errors stay warnings or errors.
+- Tests and CI: the tests only use Home Assistant's own test package.
+
 ## [v0.3.1-rc.1] - 2026-12-25
 
 ### Added

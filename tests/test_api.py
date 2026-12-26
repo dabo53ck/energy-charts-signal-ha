@@ -10,6 +10,7 @@ import aiohttp
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.energy_charts_signal.api import (
     PRICE_URL,
@@ -28,7 +29,6 @@ from custom_components.energy_charts_signal.api import (
 )
 
 from .conftest import price_answer, signal_answer, sources_answer
-from .ha_testing import AiohttpClientMocker
 
 # --- parse_signal ---------------------------------------------------------
 
