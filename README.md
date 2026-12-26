@@ -163,7 +163,7 @@ them up on the device page before copying the examples below.
 | Cheapest time today | timestamp | Only with the price turned on. When the interval with the lowest price still ahead today starts. |
 | Cheapest time next 24 h | timestamp | The same for the next 24 hours, as far as the known prices reach. |
 | Forecast until | timestamp | Diagnostic: end of the forecast. Disabled by default. |
-| API connection | on/off | Diagnostic: off while Energy-Charts does not answer or answers with a server error (HTTP 5xx). It stays available when the other entities go unavailable. |
+| API connection | on/off | Diagnostic: off while Energy-Charts does not answer or answers with a server error (HTTP 5xx). It stays available when the stored forecast runs out and the other entities go unavailable. If Home Assistant restarts during an outage and the stored forecast has run out, the entry does not load: the sensor is then unavailable too, and the entry shows the reason. |
 
 Home Assistant shows the timestamp sensors as a time or as "in 3 hours". A
 sensor is *unknown* when it has nothing to show: *Next green phase* while
@@ -470,9 +470,11 @@ Ideas are welcome as a
   longer than the stored forecast lasts, or the forecast does not cover the
   current interval (some countries end early), or Energy-Charts skipped the
   next day (see [Known limitations](#known-limitations)). If *API
-  connection* is off, Energy-Charts has an outage or does not answer.
-  Otherwise turn on debug logging (see below): the log then says why the
-  values are missing.
+  connection* is off, Energy-Charts has an outage or does not answer. If it
+  is unavailable too, or missing, the entry did not load, for example after
+  a restart during an outage. The integration page then shows the reason
+  next to "Failed setup, will retry". Otherwise turn on debug logging (see
+  below): the log then says why the values are missing.
 - **Next green phase is unknown, Green now never turns on:** the forecast
   has no green phase. The signal can stay red or yellow for a whole day or
   longer. *Greenest now* and the *Greenest time* sensors still work.
