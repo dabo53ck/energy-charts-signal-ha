@@ -6,38 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [v0.3.1-rc.2] - 2026-12-26
-
-### Changed
-
-- **Action needed:** the integration now requires Home Assistant 2026.12 or
-  newer. Update Home Assistant before you install this version.
-- **An outage of Energy-Charts is no longer logged as a warning or error.**
-  HTTP 5xx, timeouts and connection errors are now logged at info level,
-  which Home Assistant hides by default. *API connection* still shows the
-  outage. Other errors stay warnings or errors.
-- Tests and CI: the tests only use Home Assistant's own test package.
-
-## [v0.3.1-rc.1] - 2026-12-25
+## [v0.3.1] - 2026-12-27
 
 ### Added
 
 - **API connection sensor.** A new diagnostic binary sensor per entry is
   off while Energy-Charts does not answer or answers with a server error
-  (HTTP 5xx). It stays available when the kept forecast is over and the
+  (HTTP 5xx). It stays available when the stored forecast runs out and the
   other entities go unavailable.
 
 ### Changed
 
-- **Clearer message when Energy-Charts is down.** On HTTP 5xx, timeouts and
-  connection errors, the reason shown for "Failed setup, will retry" and
-  the log warning now say that the outage is at Energy-Charts, not in the
-  integration, and that Home Assistant tries again by itself. Other errors
-  keep the old message. Before Home Assistant 2026.9, the setup message is
-  always in English.
+- **Action needed:** the integration now requires Home Assistant 2026.12 or
+  newer. Update Home Assistant before you install this version.
+- **Clearer message when Energy-Charts is down.** On HTTP 5xx, the reason
+  shown for "Failed setup, will retry" now says that the outage is at
+  Energy-Charts, not in the integration. On timeouts and connection errors,
+  it says that Energy-Charts does not answer, which means an outage if your
+  own internet connection works. Both messages add that Home Assistant tries
+  again by itself. Other errors keep the old message.
+- **An outage of Energy-Charts is no longer logged as a warning or error.**
+  HTTP 5xx, timeouts and connection errors are now logged at info level,
+  which Home Assistant hides by default. *API connection* still shows the
+  outage. Other errors stay warnings or errors.
 - The word "Signal" in the logo is now green, like the house.
-- Tests and CI: the tests install the habluetooth version that Home
-  Assistant pins, so a new habluetooth release no longer breaks them.
+- Tests and CI: the tests only use Home Assistant's own test package, and
+  install the habluetooth version that Home Assistant pins.
 
 ## [v0.3.0] - 2026-12-15
 
