@@ -161,6 +161,9 @@
             "name": "Hasta"
           }
         }
+      },
+      "api_connection": {
+        "name": "Conexión con la API"
       }
     },
     "sensor": {
@@ -378,6 +381,12 @@
   "exceptions": {
     "update_failed": {
       "message": "No se pudo obtener la previsión: {error}"
+    },
+    "server_error": {
+      "message": "Energy-Charts no está disponible en este momento ({error}). Es una interrupción de Energy-Charts, no un problema de la integración. Home Assistant lo vuelve a intentar automáticamente."
+    },
+    "unreachable": {
+      "message": "Energy-Charts no responde ({error}). Si la conexión a internet de Home Assistant funciona, es una interrupción de Energy-Charts. Home Assistant lo vuelve a intentar automáticamente."
     },
     "entry_not_found": {
       "message": "No hay ninguna entrada de Energy-Charts Signal con el ID {entry_id}."

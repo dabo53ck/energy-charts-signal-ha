@@ -4,8 +4,7 @@ Back to the [README](../README.md).
 
 The integration comes with seven cards and three badges. Home Assistant loads
 them by itself, so you do not have to add a resource. After you install or
-update the integration, reload the page in the browser (on Home Assistant
-2026.3 sometimes twice).
+update the integration, reload the page in the browser.
 
 ## Add a card
 

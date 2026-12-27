@@ -161,6 +161,9 @@
             "name": "Tot"
           }
         }
+      },
+      "api_connection": {
+        "name": "API-verbinding"
       }
     },
     "sensor": {
@@ -378,6 +381,12 @@
   "exceptions": {
     "update_failed": {
       "message": "De prognose kon niet worden opgehaald: {error}"
+    },
+    "server_error": {
+      "message": "Energy-Charts is momenteel niet beschikbaar ({error}). Dit is een storing bij Energy-Charts, geen probleem van de integratie. Home Assistant probeert het automatisch opnieuw."
+    },
+    "unreachable": {
+      "message": "Energy-Charts reageert niet ({error}). Als de internetverbinding van Home Assistant werkt, is dit een storing bij Energy-Charts. Home Assistant probeert het automatisch opnieuw."
     },
     "entry_not_found": {
       "message": "Geen Energy-Charts Signal-item met de ID {entry_id}."

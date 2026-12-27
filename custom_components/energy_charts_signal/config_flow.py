@@ -6,6 +6,7 @@ import logging
 import re
 from typing import Any
 
+import probatio as vol
 from homeassistant.config_entries import (
     ConfigFlow,
     ConfigFlowResult,
@@ -40,11 +41,6 @@ from .const import (
 )
 from .coordinator import EcsConfigEntry
 from .window import from_duration, option_duration, to_duration, valid_duration
-
-try:
-    import probatio as vol
-except ImportError:  # pragma: no cover - Home Assistant before 2026.9
-    import voluptuous as vol  # type: ignore[no-redef]
 
 _LOGGER = logging.getLogger(__name__)
 

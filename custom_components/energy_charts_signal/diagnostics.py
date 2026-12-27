@@ -31,6 +31,7 @@ async def async_get_config_entry_diagnostics(
         },
         "last_update_success": coordinator.last_update_success,
         "using_previous_forecast": coordinator.using_previous_forecast,
+        "api_reachable": coordinator.api_reachable,
         "forecast": {
             "generated_at": None
             if data.generated_at is None

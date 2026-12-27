@@ -18,6 +18,12 @@
         "state": {
           "on": "mdi:washing-machine"
         }
+      },
+      "api_connection": {
+        "default": "mdi:cloud-off-outline",
+        "state": {
+          "on": "mdi:cloud-check-outline"
+        }
       }
     },
     "sensor": {

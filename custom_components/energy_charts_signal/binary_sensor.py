@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.binary_sensor import BinarySensorEntity
+from homeassistant.components.binary_sensor import (
+    BinarySensorDeviceClass,
+    BinarySensorEntity,
+)
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -28,6 +32,7 @@ async def async_setup_entry(
             EcsGreenNowSensor(coordinator),
             EcsGreenestNowSensor(coordinator),
             EcsInGreenestWindowSensor(coordinator),
+            EcsApiConnectionSensor(coordinator),
         ]
     )
 
@@ -120,3 +125,29 @@ class EcsInGreenestWindowSensor(EcsEntity, BinarySensorEntity):
         if window is None or not window.contains(now):
             return {"until": None}
         return {"until": local_iso(window.end)}
+
+
+class EcsApiConnectionSensor(EcsEntity, BinarySensorEntity):
+    """Off while Energy-Charts does not answer or answers with HTTP 5xx.
+
+    Shows at a glance that a failing update is an outage at Energy-Charts.
+    It stays available when the kept forecast is over and the other
+    entities go unavailable.
+    """
+
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: EcsCoordinator) -> None:
+        """Set up the binary sensor."""
+        super().__init__(coordinator, "api_connection")
+
+    @property
+    def available(self) -> bool:
+        """Available once the API was asked."""
+        return self.coordinator.api_reachable is not None
+
+    @property
+    def is_on(self) -> bool | None:
+        """True while the last request to Energy-Charts got an answer."""
+        return self.coordinator.api_reachable

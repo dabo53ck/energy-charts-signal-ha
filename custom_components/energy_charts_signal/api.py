@@ -65,6 +65,14 @@ class EcsConnectionError(EcsError):
     """API unreachable, timed out or answered with an HTTP error."""
 
 
+class EcsUnavailableError(EcsConnectionError):
+    """No answer from the API: a timeout or no connection."""
+
+
+class EcsServerError(EcsUnavailableError):
+    """The API answered HTTP 5xx: an outage at Energy-Charts."""
+
+
 class EcsRateLimitError(EcsConnectionError):
     """The API answered HTTP 429; ``retry_after`` is in seconds, if given."""
 
@@ -407,6 +415,8 @@ class EcsClient:
                     raise EcsRateLimitError(
                         url, _retry_after(response.headers.get("Retry-After"))
                     )
+                if response.status >= 500:
+                    raise EcsServerError(f"GET {url} answered HTTP {response.status}")
                 if response.status >= 400:
                     raise EcsConnectionError(
                         f"GET {url} answered HTTP {response.status}"
@@ -416,6 +426,8 @@ class EcsClient:
                 except ValueError as err:
                     raise EcsResponseError("Answer is not valid JSON") from err
         except TimeoutError as err:
-            raise EcsConnectionError(f"GET {url} timed out") from err
+            raise EcsUnavailableError(f"GET {url} timed out") from err
         except aiohttp.ClientError as err:
-            raise EcsConnectionError(f"GET {url} failed: {type(err).__name__}") from err
+            raise EcsUnavailableError(
+                f"GET {url} failed: {type(err).__name__}"
+            ) from err

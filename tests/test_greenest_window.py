@@ -10,6 +10,8 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.energy_charts_signal.const import (
     CONF_WINDOW_DURATION,
@@ -25,7 +27,6 @@ from .conftest import (
     setup_entry,
     signal_answer,
 )
-from .ha_testing import AiohttpClientMocker, MockConfigEntry, async_fire_time_changed
 
 # Index of the interval 12:00 local in the German fixture (NOW is 12:05).
 NOON = 48

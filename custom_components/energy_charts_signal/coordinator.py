@@ -12,13 +12,19 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 from homeassistant.util import dt as dt_util
 
 from .api import (
     EcsClient,
     EcsError,
     EcsRateLimitError,
+    EcsServerError,
+    EcsUnavailableError,
     Interval,
     PriceForecast,
     PriceInterval,
@@ -331,6 +337,18 @@ class EcsRuntimeData:
 type EcsConfigEntry = ConfigEntry[EcsRuntimeData]
 
 
+def _outage_hint(err: EcsError) -> str:
+    """Where the problem likely is, for the log line about a failed update."""
+    if isinstance(err, EcsServerError):
+        return " (an outage at Energy-Charts, not a problem of the integration)"
+    if isinstance(err, EcsUnavailableError):
+        return (
+            " (no answer: if the internet connection of Home Assistant works, "
+            "this is an outage at Energy-Charts)"
+        )
+    return ""
+
+
 class EcsCoordinator(DataUpdateCoordinator[CountryData]):
     """Fetches the forecast of one country every 15 minutes."""
 
@@ -349,6 +367,11 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
         )
         self._client = client
         self._failing = False
+        # Whether the current failure was logged as a warning or an error; an
+        # outage is only logged at info level.
+        self._warned = False
+        # Whether the last signal request got an answer; None before the first.
+        self._api_reachable: bool | None = None
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, storage_key(entry.entry_id)
         )
@@ -427,6 +450,11 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
         return kept if newer is None else newer
 
     @property
+    def api_reachable(self) -> bool | None:
+        """False while Energy-Charts does not answer or answers HTTP 5xx."""
+        return self._api_reachable
+
+    @property
     def using_previous_forecast(self) -> bool:
         """True while updates fail and the kept forecast is still shown."""
         return (
@@ -461,9 +489,11 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
         old = self.data if self.data is not None else CountryData()
         try:
             signal = await self._client.get_signal(self.country, self.postal_code)
+            self._api_reachable = True
             if not signal.intervals:
                 raise EcsError("The API sent no data for this country")
         except EcsError as err:
+            self._api_reachable = not isinstance(err, EcsUnavailableError)
             return await self._keep_or_fail(old, now, err)
         self._set_deprecated_issue(ISSUE_SIGNAL_DEPRECATED, signal.deprecated)
         first, last = signal.intervals[0], signal.intervals[-1]
@@ -499,6 +529,7 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
         if self._failing:
             _LOGGER.info("%s: Updates work again", self.country)
             self._failing = False
+        self._warned = False
         sources, sources_failed = await self._async_update_sources(old, now)
         price = await self._async_update_prices(old, now)
         data = CountryData(
@@ -658,22 +689,24 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
             price_license=price.license,
             prices_failed=price.failed,
         )
+        # Energy-Charts being unreachable is expected now and then.
+        outage = isinstance(err, EcsUnavailableError)
         if kept.interval_at(now) is not None or kept.price_at(now) is not None:
-            if self._failing:
+            if self._failing and (outage or self._warned):
                 _LOGGER.debug("%s: Update still failing: %s", self.country, err)
-            elif kept.interval_at(now) is not None:
-                _LOGGER.warning(
-                    "%s: Update failed, keeping the previous forecast: %s",
-                    self.country,
-                    err,
-                )
             else:
-                _LOGGER.warning(
-                    "%s: Update failed, only the day-ahead price covers the "
-                    "current interval: %s",
+                _LOGGER.log(
+                    logging.INFO if outage else logging.WARNING,
+                    "%s: Update failed, %s: %s%s",
                     self.country,
+                    "keeping the previous forecast"
+                    if kept.interval_at(now) is not None
+                    else "only the day-ahead price covers the current interval",
                     err,
+                    _outage_hint(err),
                 )
+                if not outage:
+                    self._warned = True
             self._failing = True
             if kept != old:
                 self._store.async_delay_save(
@@ -681,9 +714,22 @@ class EcsCoordinator(DataUpdateCoordinator[CountryData]):
                 )
             return kept
         retry_after = err.retry_after if isinstance(err, EcsRateLimitError) else None
-        raise UpdateFailed(
+        if isinstance(err, EcsServerError):
+            key = "server_error"
+        elif isinstance(err, EcsUnavailableError):
+            key = "unreachable"
+        else:
+            key = "update_failed"
+        # Home Assistant logs only the first failure in a row: this one stays
+        # unseen when it follows an outage, which is logged at info level.
+        if not outage:
+            if not self.last_update_success and not self._warned:
+                _LOGGER.warning("%s: Update failed: %s", self.country, err)
+            self._warned = True
+        failed = UpdateFailedUnreachable if outage else UpdateFailed
+        raise failed(
             translation_domain=DOMAIN,
-            translation_key="update_failed",
+            translation_key=key,
             translation_placeholders={"error": str(err)},
             retry_after=retry_after,
         ) from err

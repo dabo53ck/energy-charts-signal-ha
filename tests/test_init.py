@@ -9,6 +9,8 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.energy_charts_signal.api import SIGNAL_URL
 from custom_components.energy_charts_signal.const import DOMAIN
@@ -22,7 +24,6 @@ from .conftest import (
     setup_entry,
     signal_answer,
 )
-from .ha_testing import AiohttpClientMocker, MockConfigEntry, async_fire_time_changed
 
 
 async def test_setup_and_unload(
@@ -63,6 +64,7 @@ async def test_setup_and_unload(
             "green_now",
             "greenest_now",
             "in_greenest_window",
+            "api_connection",
         )
     )
     assert all(entity.device_id == device.id for entity in entities)
@@ -85,6 +87,8 @@ async def test_setup_retry_when_api_down(
     await hass.async_block_till_done()
 
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+    # The setup message tells that Energy-Charts is down.
+    assert mock_config_entry.error_reason_translation_key == "server_error"
 
 
 async def test_values_follow_the_quarter_hour_without_fetching(

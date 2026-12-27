@@ -161,6 +161,9 @@
             "name": "Until"
           }
         }
+      },
+      "api_connection": {
+        "name": "API connection"
       }
     },
     "sensor": {
@@ -378,6 +381,12 @@
   "exceptions": {
     "update_failed": {
       "message": "Could not fetch the forecast: {error}"
+    },
+    "server_error": {
+      "message": "Energy-Charts is not available at the moment ({error}). This is an outage at Energy-Charts, not a problem of the integration. Home Assistant tries again by itself."
+    },
+    "unreachable": {
+      "message": "Energy-Charts does not answer ({error}). If the internet connection of Home Assistant works, this is an outage at Energy-Charts. Home Assistant tries again by itself."
     },
     "entry_not_found": {
       "message": "No Energy-Charts Signal entry with the ID {entry_id}."

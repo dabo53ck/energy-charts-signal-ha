@@ -10,6 +10,7 @@ import aiohttp
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.energy_charts_signal.api import (
     PRICE_URL,
@@ -20,13 +21,14 @@ from custom_components.energy_charts_signal.api import (
     EcsError,
     EcsRateLimitError,
     EcsResponseError,
+    EcsServerError,
+    EcsUnavailableError,
     parse_price,
     parse_signal,
     parse_sources,
 )
 
 from .conftest import price_answer, signal_answer, sources_answer
-from .ha_testing import AiohttpClientMocker
 
 # --- parse_signal ---------------------------------------------------------
 
@@ -239,9 +241,9 @@ async def test_client_rate_limit(
 @pytest.mark.parametrize(
     ("kwargs", "error"),
     [
-        ({"status": 500}, EcsConnectionError),
-        ({"exc": TimeoutError()}, EcsConnectionError),
-        ({"exc": aiohttp.ClientError()}, EcsConnectionError),
+        ({"status": 500}, EcsServerError),
+        ({"exc": TimeoutError()}, EcsUnavailableError),
+        ({"exc": aiohttp.ClientError()}, EcsUnavailableError),
         ({"text": "Internal Server Error"}, EcsResponseError),
     ],
 )
@@ -257,6 +259,32 @@ async def test_client_errors(
     with pytest.raises(error) as err:
         await client.get_sources("de")
     assert "postal_code" not in str(err.value)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "error"),
+    [
+        ({"status": 503}, EcsServerError),
+        ({"status": 502}, EcsServerError),
+        ({"exc": TimeoutError()}, EcsUnavailableError),
+        ({"exc": aiohttp.ClientConnectionError()}, EcsUnavailableError),
+        ({"status": 404}, EcsConnectionError),
+        ({"status": 429}, EcsRateLimitError),
+    ],
+)
+async def test_client_error_kinds(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    kwargs: dict[str, Any],
+    error: type[Exception],
+) -> None:
+    """HTTP 5xx is an outage at Energy-Charts, timeouts and connection
+    errors mean no answer at all, other HTTP errors stay plain."""
+    aioclient_mock.get(SIGNAL_URL, **kwargs)
+    client = EcsClient(async_get_clientsession(hass))
+    with pytest.raises(EcsError) as err:
+        await client.get_signal("de")
+    assert type(err.value) is error
 
 
 @pytest.mark.parametrize(
